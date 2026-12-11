@@ -37,7 +37,7 @@ export default function AcceptInvitationPage() {
     <div className="signin-topline"><span>Flowbase workspace invitation</span></div>
     <div className="signin-form"><h1>Join workspace</h1><p>{message}</p>
       {token && signedIn && <button className="signin-submit" type="button" disabled={busy} onClick={accept}>{busy ? "Joining…" : "Accept invitation"}</button>}
-      {token && !signedIn && <div className="invite-auth-actions"><Link className="signin-submit" href={`/${authQuery}`}>Sign in</Link><Link className="signup-submit" href={`/signup${authQuery}`}>Create an account</Link></div>}
+      {token && !signedIn && <div className="invite-auth-actions"><Link className="signin-submit" href={`/login${authQuery}`}>Sign in</Link><Link className="signup-submit" href={`/signup${authQuery}`}>Create an account</Link></div>}
     </div>
   </section></main>;
 }

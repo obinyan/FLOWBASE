@@ -8,6 +8,7 @@ import Logo from "./Logo";
 import Icon from "./Icons";
 import AddLeadModal from "./AddLeadModal";
 import { ConfirmHost } from "./ConfirmDialog";
+import DemoBanner from "./DemoBanner";
 import GlobalSearchResults from "./GlobalSearchResults";
 import { startSync } from "@/lib/sync";
 import { signOutAndClear } from "@/lib/session";
@@ -55,7 +56,7 @@ export default function AppShell({ children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (pathname === "/" || pathname === "/signup") {
+  if (["/", "/login", "/signup", "/demo"].includes(pathname)) {
     return <>{children}</>;
   }
 
@@ -83,6 +84,7 @@ export default function AppShell({ children }) {
           setQuery("");
           setSearchOpen(false);
         }} />
+        <DemoBanner />
         <Header />
         {children}
         <nav className="bottom-nav" aria-label="Mobile navigation">

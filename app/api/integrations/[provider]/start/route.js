@@ -11,7 +11,7 @@ export async function GET(request, context) {
     if (!config.clientId || !config.clientSecret) throw new Error(`${provider.toUpperCase()}_CLIENT_ID and ${provider.toUpperCase()}_CLIENT_SECRET must be configured in Vercel.`);
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-    if (!user) return NextResponse.redirect(new URL("/", origin));
+    if (!user) return NextResponse.redirect(new URL("/login", origin));
     const state = randomBytes(32).toString("hex");
     const url = new URL(config.authorizeUrl);
     url.searchParams.set("client_id", config.clientId);

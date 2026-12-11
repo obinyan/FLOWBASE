@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { endLiveDemo, isLiveDemo } from "@/lib/supabase/demo";
 
 function Brand({ className = "" }) {
   return <Link href="/" className={`auth-brand ${className}`} aria-label="Flowbase"><span>FLOWBASE</span></Link>;
@@ -17,6 +18,10 @@ function Eye({ hidden }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/>{hidden && <path d="m4 4 16 16"/>}</svg>;
 }
 
+function DemoMark() {
+  return <svg className="auth-demo-mark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>;
+}
+
 function AuthForm({ mode }) {
   const router = useRouter();
   const [showPassword, setShowPassword] = useState(false);
@@ -25,6 +30,23 @@ function AuthForm({ mode }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [busy, setBusy] = useState(false);
+  const formRef = useRef(null);
+
+  // Pre-fill email and name passed from the website (e.g. /signup?email=...&name=...).
+  useEffect(() => {
+    // Opening sign-in or sign-up ends the live demo, so the real account flow is used.
+    if (isLiveDemo()) endLiveDemo();
+    const params = new URLSearchParams(window.location.search);
+    const form = formRef.current;
+    if (!form) return;
+    for (const key of ["email", "name"]) {
+      const value = params.get(key);
+      if (value && form.elements[key] && !form.elements[key].value) form.elements[key].value = value.slice(0, 120);
+    }
+    // Business name from the website becomes the new workspace's name.
+    const business = params.get("business");
+    if (business) { try { window.localStorage.setItem("fbsite:business", business.slice(0, 80)); } catch {} }
+  }, []);
 
   async function submit(event) {
     event.preventDefault();
@@ -83,8 +105,9 @@ function AuthForm({ mode }) {
       </section>
       <section className="signup-form-wrap">
         <div className="signup-heading"><h2>Create your Account</h2><p>Get your pipeline moving with Flowbase</p></div>
-        <form className="signup-form" onSubmit={submit}>
+        <form className="signup-form" ref={formRef} onSubmit={submit}>
           <button className="google-button" type="button" onClick={continueWithGoogle}><GoogleMark /><span>Sign up with Google</span></button>
+          <a className="google-button auth-demo-button" href="/demo"><DemoMark /><span>Try the live demo first</span></a>
           <div className="auth-or"><span />or<span /></div>
           <label className="signup-field">Full name<input type="text" name="name" placeholder="Your name" autoComplete="name" /></label>
           <label className="signup-field">Work email<input type="email" name="email" placeholder="you@company.com" autoComplete="email" /></label>
@@ -92,7 +115,7 @@ function AuthForm({ mode }) {
           <small className="password-hint">Must be at least 8 characters</small>
           {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}<button className="signup-submit" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
         </form>
-        <p className="auth-switch">Already have an account? <Link href="/">Log In</Link></p>
+        <p className="auth-switch">Already have an account? <Link href="/login">Log In</Link></p>
       </section>
     </main>
   ) : (
@@ -103,7 +126,7 @@ function AuthForm({ mode }) {
       </div>
       <section className="signin-card">
         <div className="signin-topline"><span>Welcome back to your workspace</span><Link href="/signup">Create an account</Link></div>
-        <form className="signin-form" onSubmit={submit}>
+        <form className="signin-form" ref={formRef} onSubmit={submit}>
           <h1>Login</h1>
           <div className="signin-fields">
             <label>Email<input type="email" name="email" autoComplete="email" /></label>
@@ -112,6 +135,7 @@ function AuthForm({ mode }) {
           <div className="signin-options"><label><input type="checkbox" name="remember" />Remember me</label><button type="button" onClick={() => window.alert("Password recovery will be available in a future version.")}>Forgot?</button></div>
           <div className="auth-or"><span />or<span /></div>
           <button className="google-button" type="button" onClick={continueWithGoogle}><GoogleMark /><span>Continue with Google</span></button>
+          <a className="google-button auth-demo-button" href="/demo"><DemoMark /><span>Try the live demo</span></a>
           {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}<button className="signin-submit" type="submit" disabled={busy}>{busy ? "SIGNING IN…" : "SIGN IN"}</button>
         </form>
       </section>

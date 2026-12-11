@@ -1753,7 +1753,7 @@ html { background: radial-gradient(1100px 760px at 88% -10%, #3159df 0%, transpa
   .workspace-tabs button { padding:5px 15px; }
 }
 /* Readable body copy and safe mobile clearance */
-body :is(p,small,label,button,a,td,th,input,select,textarea,li,time,dd,dt) { color:#fff; font-size:max(14px,1em); }
+body :is(p,small,label,button,a,td,th,input,select,textarea,li,time,dd,dt):not(:where(.site *)) { color:#fff; font-size:max(14px,1em); }
 body :is(.stat-note,.stat-row span,.workspace-muted,.tasks-empty p,.dashboard-workspace-empty,.dashboard-workspace-metrics span,.dashboard-client-activity small,.global-search-copy small,.quick-item) { color:#fff !important; font-size:max(14px,1em) !important; }
 .stat-label,.tasks-stat > span,.workspace-metrics article > span { font-size:13px !important; }
 @media(max-width:960px) {
@@ -2045,3 +2045,29 @@ body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
 /* Menus: sit above neighbouring rows, and open upwards when there is no room below. */
 .task-row:has(.pipeline-popover), .pipeline-lead-card:has(.pipeline-popover), .team-table tr:has(.pipeline-popover) { position: relative; z-index: 40; }
 .pipeline-popover.open-up { top: auto; bottom: calc(100% + 5px); }
+/* Client cards: Edit / Archive / Delete sit side by side under the card details. */
+.workspace-client-card-wrap .workspace-client-card { padding-bottom: 40px; }
+.workspace-client-actions { position: absolute; right: 12px; bottom: 8px; display: flex; align-items: center; gap: 4px; }
+.workspace-client-actions .workspace-client-remove { position: static; min-height: 30px; padding: 4px 8px; border-radius: 8px; }
+.workspace-client-actions .workspace-client-remove:last-child { color: #ffc2cf; }
+
+/* Public live demo */
+.demo-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 16px; margin: 0 0 14px; padding: 10px 14px; border: 1px solid rgba(169,150,255,.45); border-radius: 14px; background: linear-gradient(90deg, rgba(120,96,241,.35), rgba(20,41,173,.35)); }
+.demo-banner p { margin: 0; line-height: 1.45; }
+.demo-banner p b { font-weight: 700 !important; }
+.demo-banner-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.demo-banner-actions button { min-height: 36px; padding: 0 14px; border: 1px solid rgba(255,255,255,.45); border-radius: 18px; font-weight: 600 !important; }
+.demo-banner-actions button:hover { background: rgba(255,255,255,.12); }
+.demo-banner-actions .demo-banner-primary { border-color: transparent; background: #7860f1; }
+.demo-start { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.demo-start-card { width: min(100%, 420px); padding: 32px 28px; border: 1px solid rgba(169,150,255,.35); border-radius: 22px; background: rgba(35,27,100,.72); text-align: center; }
+.demo-start-card h1 { margin: 16px 0 8px; font-size: 22px; }
+.demo-start-card p { line-height: 1.55; }
+.demo-start-card a { display: inline-block; margin-top: 16px; text-decoration: underline; }
+.demo-start-spinner { display: inline-block; width: 34px; height: 34px; border: 3px solid rgba(255,255,255,.25); border-top-color: #a996ff; border-radius: 50%; animation: demo-spin .8s linear infinite; }
+@keyframes demo-spin { to { transform: rotate(360deg); } }
+.auth-demo-button { gap: 8px; margin-top: 10px; text-decoration: none; }
+.auth-demo-mark { position: static !important; flex: none; }
+@media (prefers-reduced-motion: reduce) { .demo-start-spinner { animation: none; } }
+/* Sign-up: the current step card is light, so its label must be dark to be readable. */
+.signup-steps li.current b { color: #1a1450; }

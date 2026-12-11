@@ -13,3 +13,17 @@ Demo mode turns itself off when `NEXT_PUBLIC_SUPABASE_URL` is set, and it never 
 
 Files involved: `lib/supabase/demo.js` (new) and small checks in `lib/supabase/client.js`,
 `lib/supabase/server.js` and `lib/supabase/middleware.js`.
+
+## Public live demo (the "Try live demo" buttons)
+
+The same sample-data stand-in also powers the public live demo on the real site.
+
+- Buttons on the website, the sign-in page and the sign-up page open `/demo`.
+- `/demo` sets the `fb-live-demo` cookie for 24 hours and opens the dashboard with sample data
+  (workspace "Brightline Studio"). The website's demo form can pick the kind of business,
+  currency (NGN, USD, GBP) and Owner or Team member view.
+- While the cookie is set, the browser never contacts Supabase, and the server's `/api/*`
+  routes refuse demo visitors. Changes stay in that browser and reset after 24 hours.
+- "Exit demo", "Log out", or opening the sign-in / sign-up pages ends the demo.
+- If someone was signed in to a real account in the same browser, their cached data is kept
+  and comes back when they sign in again.
