@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { COMPANY_LINKS, COMPARE_PLANS_URL, INDUSTRIES, PLANS, SITE_EMAIL, SOCIAL_LINKS } from "@/lib/siteContent";
 import NewsletterForm from "@/components/site/NewsletterForm";
+import BackToTop from "@/components/site/BackToTop";
 
 /* Flowbase logo: blue marks on a transparent background. */
 export function FlowbaseMark({ size = 34, color = "#1429AD" }) {
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden="true" className="site-mark">
-      <g stroke={color} strokeWidth="7" strokeLinecap="round" fill="none">
+      <g stroke={color} strokeWidth="3.5" strokeLinecap="round" fill="none">
         <path d="M50 14v20M50 66v20M14 50h20M66 50h20M23 23l13 13M36 64 23 77" />
       </g>
-      <rect x="38" y="38" width="24" height="24" rx="7" fill={color} />
+      <rect x="40" y="40" width="20" height="20" rx="6" fill={color} />
     </svg>
   );
 }
@@ -43,7 +44,7 @@ export default function HomePage() {
   return (
     <main className="site">
       {/* NAV */}
-      <header className="site-wrap site-nav">
+      <header className="site-header"><div className="site-wrap site-nav">
         <div className="site-nav-inner">
         <Link href="/" className="site-brand" aria-label="Flowbase home"><FlowbaseMark /><span>FLOWBASE</span></Link>
         <nav className="site-nav-links" aria-label="Main">
@@ -54,7 +55,7 @@ export default function HomePage() {
           <Link href="/demo" className="site-btn">Try live demo</Link>
         </div>
         </div>
-      </header>
+      </div></header>
 
       {/* HERO */}
       <section className="site-wrap site-hero">
@@ -252,6 +253,7 @@ export default function HomePage() {
           <div className="site-footer-word site-orbitron" aria-hidden="true">FLOWBASE</div>
         </div>
       </footer>
+      <BackToTop />
     </main>
   );
 }

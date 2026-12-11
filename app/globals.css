@@ -2070,4 +2070,4 @@ body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
 .auth-demo-mark { position: static !important; flex: none; }
 @media (prefers-reduced-motion: reduce) { .demo-start-spinner { animation: none; } }
 /* Sign-up: the current step card is light, so its label must be dark to be readable. */
-.signup-steps li.current b { color: #1a1450; }
+.signup-steps li.current b:not(#fb-num) { color: #1a1450; }
