@@ -237,3 +237,19 @@ button:disabled,
 .task-row.is-completed {
   opacity: 1 !important;
 }
+
+/* Fix 1 — Settings › Integrations on phones: the status and button move under the description
+   instead of squeezing it into one word per line. */
+@media (max-width: 600px) {
+  .settings-integration { flex-wrap: wrap; align-items: center; row-gap: 10px; }
+  .settings-integration .settings-row-copy { flex: 1 1 calc(100% - 45px); }
+  .settings-integration .integration-status { flex: 1 1 auto; margin-left: 41px; font-size: 12px; white-space: nowrap; }
+  .settings-integration .settings-button,
+  .settings-integration .settings-text-button { flex: none; }
+}
+
+/* Fix 13 (Settings) — bigger switches and buttons on phones. */
+@media (max-width: 760px) {
+  .settings-toggle { width: 46px; height: 28px; }
+  .settings-button, .settings-help { min-height: 36px; }
+}

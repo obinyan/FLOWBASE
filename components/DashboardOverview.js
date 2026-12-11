@@ -81,8 +81,8 @@ export default function DashboardOverview() {
             const client = clients.find((record) => String(record.id) === String(item.clientId));
             return <Link href="/workspace?tab=clients" className="dashboard-client-activity" key={item.id}>
               <span className="act-icon teal"><Icon name={item.type === "payment" ? "report" : "briefcase"} size={14}/></span>
-              <span><b>{item.title}</b><small>{client?.name || "Client"} · {item.note}</small></span>
-              <time>{item.createdAt ? new Date(item.createdAt).toLocaleDateString() : ""}</time>
+              <span><b>{item.title}</b><small>{[client?.name || "Client", item.note].filter(Boolean).join(" · ")}</small></span>
+              <time>{item.createdAt ? new Date(item.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" }) : ""}</time>
             </Link>;
           }) : <div className="dashboard-workspace-empty"><Icon name="briefcase" size={17}/><span>Client updates will appear here as you log work or payments.</span><Link href="/workspace?tab=clients">Open clients</Link></div>}
         </div>

@@ -132,7 +132,7 @@ export default function TasksBoard() {
       </div>
       <div className="tasks-groups">{visibleGroups.map(([group, items]) => items.length ? <section className="task-group" key={group}><header><h3>{group.toUpperCase()}</h3><span>{items.length}</span></header><div className="task-rows">{items.map((task) => <article key={task.id} className={`task-row ${task.completed ? "is-completed" : ""}`}>
         <label className="task-check"><input type="checkbox" checked={task.completed} onChange={() => updateTask(task.id, { completed: !task.completed })} aria-label={`${task.completed ? "Reopen" : "Complete"} ${task.title}`} /><span /></label>
-        <Link href={`/leads?search=${encodeURIComponent(task.lead)}`} className="task-description"><b>{task.title}</b><small>{task.lead} · {task.detail}</small></Link>
+        <Link href={`/leads?search=${encodeURIComponent(task.lead)}`} className="task-description"><b>{task.title}</b>{(task.lead || task.detail) && <small>{[task.lead, task.detail].filter(Boolean).join(" · ")}</small>}</Link>
         <span className={`task-priority-badge ${task.priority.toLowerCase()}`}><i />{task.priority}</span>
         <span className={`task-time ${taskIsOverdue(task, today) ? "is-overdue" : ""}`}><Icon name="calendar" size={12} />{taskIsOverdue(task, today) ? `Overdue · ${fmtDate(task.due)}` : task.due === today ? task.time : `${fmtDate(task.due)}, ${task.time}`}</span>
         <span className="task-assignee"><i>{task.owner === "You" ? "Y" : (task.owner || "?").slice(0, 1).toUpperCase()}</i>{task.owner}</span>

@@ -7,7 +7,8 @@ import { readTasks, TASKS_EVENT } from "@/lib/tasks";
 
 function activityDescription(task) {
   if (task.completed) return "Completed";
-  return `Due ${task.due || "date not set"}${task.owner ? ` · ${task.owner}` : ""}`;
+  const due = task.due ? new Date(`${task.due}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "date not set";
+  return `Due ${due}${task.owner ? ` · ${task.owner}` : ""}`;
 }
 
 export default function DashboardActivity() {
@@ -39,7 +40,7 @@ export default function DashboardActivity() {
           <li key={task.id}>
             <Link href="/tasks" className="activity-row" aria-label={`${task.title}: ${activityDescription(task)}`}>
               <span className={`act-icon ${task.completed ? "teal" : "indigo"}`}><Icon name={task.completed ? "check" : "tasks"} size={14} strokeWidth={2} /></span>
-              <div className="act-text"><b>{task.title}</b><small>{task.lead}{task.detail ? ` · ${task.detail}` : ""}</small></div>
+              <div className="act-text"><b>{task.title}</b><small>{[task.lead, task.detail].filter(Boolean).join(" · ")}</small></div>
               <time>{activityDescription(task)}</time>
             </Link>
           </li>

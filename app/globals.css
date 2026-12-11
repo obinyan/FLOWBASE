@@ -1803,3 +1803,175 @@ html[data-theme="light"] .panel,html[data-theme="light"] .workspace-panel,html[d
   font-size: 12px; font-weight: 600; cursor: pointer;
 }
 .client-clear-activity:hover { background: rgba(255, 120, 100, .16); }
+
+/* ───────── Mobile fixes (Dec 2026) ───────── */
+
+/* Fix 2 — sign-in / sign-up: the two-column layout needs ~920px. Below that use the single-column layout
+   (it used to switch only at 760px, so tablets got a page wider than the screen). */
+@media (max-width: 960px) {
+  .auth-signin { grid-template-columns: minmax(0, 1fr); min-height: 100dvh; padding: 18px; justify-items: center; }
+  .auth-signin > * { width: min(100%, 560px); }
+  .signin-left { height: auto; min-height: 44px; }
+  .signin-brand { position: static; }
+  .orbit-art { display: none; }
+  .signin-card { min-height: min(78vh, 650px); padding: 20px; }
+  .signin-form h1 { margin-bottom: 28px; }
+  .signin-submit { right: 0; bottom: -125px; width: 68px; height: 68px; }
+  .auth-signup { grid-template-columns: minmax(0, 1fr); padding: 18px; justify-items: center; }
+  .signup-story { display: none; }
+  .signup-form-wrap { width: min(100%, 460px); padding: 24px 0; }
+}
+
+/* Fix 3 — dashboard "Today's agenda" and "Priority leads" now show real items. */
+.dash-agenda::before { left: 73px; }
+.dash-agenda li { grid-template-columns: 58px 14px minmax(0, 1fr); gap: 0 8px; }
+.dash-agenda time { font-size: 12px; white-space: nowrap; }
+.dash-agenda .agenda-row b { font-size: 14px; }
+.dash-agenda .agenda-row small { font-size: 12px; }
+.dash-agenda .tag { font-size: 12px; }
+.dash-agenda .dash-agenda-more { display: block; padding-left: 80px; }
+.dash-priority .lead-top b { font-size: 14px; }
+.dash-priority .rating { font-size: 12px; font-weight: 600; white-space: nowrap; }
+.dash-priority .lead-body small,
+.dash-priority .lead-bottom span { font-size: 12px; }
+.dash-priority .lead-bottom strong { font-size: 13px; }
+@media (max-width: 760px) {
+  .dash-agenda li { grid-template-columns: 58px 14px minmax(0, 1fr); gap: 0 8px; }
+  .dash-agenda::before { left: 73px; }
+}
+
+/* Fix 5 — calendar day list: the time used to sit under the coloured dot. Time now sits above the title. */
+.calendar-agenda-event { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 4px; min-height: 0; padding: 14px 0 14px 40px; }
+.calendar-agenda-event > time { position: static; transform: none; grid-column: 1; grid-row: 1; font-size: 12px; line-height: 1.2; color: #bbb5d9; }
+.calendar-agenda-event .agenda-event-dot { top: 15px; }
+.calendar-agenda-event .agenda-event-info { grid-column: 1; grid-row: 2; padding-left: 0; }
+.calendar-agenda-event .agenda-event-tag { grid-column: 2; grid-row: 1 / span 2; align-self: start; }
+@media (max-width: 430px) {
+  .calendar-agenda-event { grid-template-columns: minmax(0, 1fr) auto; padding-left: 40px; }
+  .calendar-agenda-event > time { font-size: 12px; }
+}
+
+/* Fix 7 — reports: header buttons, conversion percentages and team table fit on phones. */
+.conversion-row { grid-template-columns: 76px minmax(0, 1fr) auto 3.4em; }
+.conversion-row > b, .conversion-row > small { white-space: nowrap; }
+.team-report-table th, .team-report-table td { padding-right: 16px; }
+@media (max-width: 760px) {
+  .conversion-row { grid-template-columns: 72px minmax(0, 1fr) auto 3.4em; }
+  .team-report-table { min-width: 560px; }
+}
+@media (max-width: 480px) {
+  .reports-heading-actions { flex-wrap: wrap; }
+  .reports-heading-actions .report-date-wrap { flex: 1 1 100%; order: -1; }
+  .reports-heading-actions .reports-inbox-link,
+  .reports-heading-actions .reports-export { flex: 1 1 0; min-width: 0; justify-content: center; }
+}
+
+/* Fix 8 — iPhones zoom into any text box under 16px. Keep all form fields at 16px on phones.
+   (:is() gives every field the same high specificity so it beats the platform-wide 14px rule in settings.css.) */
+@media (max-width: 760px) {
+  body :is(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]), select, textarea) { font-size: 16px !important; }
+}
+
+/* Fix 9 — Leads list on phones: each lead becomes a card. Name and email wrap instead of being cut,
+   and stage / source / owner / value / follow-up sit underneath (no sideways scrolling needed). */
+@media (max-width: 760px) {
+  .leads-table-scroll { overflow-x: visible; }
+  .leads-table { min-width: 0; display: block; }
+  .leads-table thead { display: none; }
+  .leads-table tbody { display: block; }
+  .leads-table tbody tr { height: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 4px; }
+  .leads-table td, .leads-table td:first-child, .leads-table td:last-child { width: auto; display: block; padding: 0; white-space: normal; }
+  .leads-table td:first-child { flex: 1 1 100%; }
+  .leads-table td:last-child { margin-left: auto; }
+  .leads-company-cell { min-width: 0; align-items: flex-start; }
+  .leads-company-cell b, .leads-company-cell small { white-space: normal; overflow-wrap: anywhere; }
+  .lead-stage-pill { min-width: 0; }
+}
+/* Team members table: long emails wrap instead of being cut off. */
+@media (max-width: 760px) {
+  .team-table td small, .team-table td b { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* Fix 10 — Tasks on phones: the title gets the full width (up to 2 lines); priority, date and owner go underneath. */
+.task-group header h3 { font-size: 12px; }
+@media (max-width: 760px) {
+  .task-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+  .task-check { order: 0; align-self: flex-start; margin-top: 2px; }
+  .task-description { order: 1; flex: 1 1 calc(100% - 90px); }
+  .task-menu-wrap { order: 2; align-self: flex-start; }
+  .task-priority-badge { order: 3; margin-left: 32px; }
+  .task-time { order: 4; }
+  .task-assignee { order: 5; }
+  .task-description b, .task-description small { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+}
+
+/* Fix 11 — Calendar month view on phones: coloured dots instead of 3-letter event names. Tap a day to see its events. */
+@media (max-width: 760px) {
+  .calendar-days:not(.week-view) .calendar-day-events { flex-direction: row; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .calendar-days:not(.week-view) .calendar-event-chip { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 50%; background: var(--event-color); }
+  .calendar-days:not(.week-view) .calendar-event-chip b,
+  .calendar-days:not(.week-view) .calendar-event-chip span { display: none; }
+  .calendar-days:not(.week-view) .calendar-more-events { display: none; }
+}
+
+/* Fix 12 — Inbox on phones: list first; tapping a conversation opens it on its own with a Back button.
+   The Notifications tab shows only notifications. */
+.inbox-conversation-head .inbox-back { display: none; width: 40px; height: 40px; flex: none; place-items: center; border-radius: 10px; color: #fff; }
+.inbox-back:hover { background: rgba(255,255,255,.1); }
+@media (max-width: 850px) {
+  .inbox-conversation-head .inbox-back { display: grid; margin-left: -6px; }
+  .inbox-thread-list { max-height: none; }
+  .inbox-columns:not(.notifications-focus):not(.mobile-open) .inbox-conversation { display: none; }
+  .inbox-columns:not(.notifications-focus) .inbox-notification-panel { display: none; }
+  .inbox-columns.mobile-open .inbox-thread-list { display: none; }
+  .inbox-columns.notifications-focus .inbox-thread-list,
+  .inbox-columns.notifications-focus .inbox-conversation { display: none; }
+}
+
+/* Fix 13 — bigger tap targets on phones (about 40px). */
+@media (max-width: 760px) {
+  body input[type="checkbox"] { width: 20px; height: 20px; }
+  .task-check { width: 28px; height: 28px; }
+  .task-menu-wrap > button { width: 40px; height: 40px; }
+  .password-input button, .signup-field .password-input button { width: 40px; height: 40px; margin: -8px -8px -8px 0; }
+  .signin-options button { min-height: 40px; padding: 0 4px; }
+  .head-link { min-height: 40px; display: inline-flex; align-items: center; }
+  .settings-toggle { width: 46px; height: 28px; }
+  :is(.leads-select-filter, .leads-sort-select, .team-select, .tasks-priority-select) select { align-self: stretch; min-height: 40px; }
+  .lead-row-actions button { min-width: 40px; min-height: 36px; }
+}
+
+/* Fix 14 — pop-up windows: the page behind stops scrolling, and the close (×) button is easier to tap. */
+body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
+[role="dialog"] header button[aria-label="Close"] { min-width: 40px; min-height: 40px; display: grid; place-items: center; }
+
+/* Fix 15 — stat cards: make the number stand out again. The platform-wide 14px rule in settings.css
+   flattened every number to the size of its label; :not(#fb-num) gives these rules enough weight to win. */
+:is(.stat-value, .leads-stat > strong, .tasks-stat > strong, .team-stat > strong, .report-stat > strong,
+    .pipeline-stat > strong, .inbox-stats button > b, .workspace-metrics article > b, .stat-row strong):not(#fb-num) {
+  font-size: 22px !important; font-weight: 700 !important; line-height: 1.15;
+}
+@media (max-width: 430px) {
+  :is(.stat-value, .leads-stat > strong, .tasks-stat > strong, .team-stat > strong, .report-stat > strong,
+      .pipeline-stat > strong, .inbox-stats button > b, .workspace-metrics article > b, .stat-row strong):not(#fb-num) { font-size: 20px !important; }
+}
+.leads-stat { grid-template-columns: auto minmax(0, 1fr); }
+.leads-stat > small { white-space: normal; text-overflow: clip; justify-self: end; text-align: right; }
+@media (max-width: 760px) { .team-role-pill { min-width: 104px; } .team-role-pill select { width: 100%; } }
+
+/* Fix 16 — Workspace buttons keep their label on one line (they wrap to a new row instead). */
+@media (max-width: 650px) {
+  .workspace-heading-actions > * { flex: 1 1 auto; white-space: nowrap; }
+  .workspace-action { white-space: nowrap; }
+}
+
+/* Fix 21 — mobile search box: solid background and full width, so the header doesn't show through. */
+@media (max-width: 760px) {
+  .mobile-search-popover { width: calc(100vw - 24px); background: rgba(28, 21, 92, 0.98); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 14px 40px rgba(3, 2, 25, .55); }
+}
+
+/* Fix 22 — sign-in on phones: remove the big empty gap above "Login". */
+@media (max-width: 760px) {
+  .signin-card { min-height: 0; padding-bottom: 130px; }
+  .signin-form { margin: 36px 0 0; }
+}

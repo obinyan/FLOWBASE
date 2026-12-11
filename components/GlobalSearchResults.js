@@ -42,7 +42,7 @@ export default function GlobalSearchResults({ query, onSelect }) {
           <li key={`${result.section}-${result.title}-${index}`}>
             <Link href={result.href} onClick={() => onSelect?.(result.href)}>
               <span className="global-search-icon"><Icon name={resultIcon(result)} size={16} /></span>
-              <span className="global-search-copy"><b>{result.title}</b><small>{result.section} · {result.detail}</small></span>
+              <span className="global-search-copy"><b>{result.title}</b><small>{[result.section, result.detail].filter(Boolean).join(" · ")}</small></span>
               <Icon name="arrow" size={14} />
             </Link>
           </li>
