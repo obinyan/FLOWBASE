@@ -5,7 +5,9 @@ import Link from "next/link";
 import Icon from "@/components/Icons";
 import PipelineBoard from "@/components/PipelineBoard";
 import LeadsTable from "@/components/LeadsTable";
-import { createLead, LEADS_EVENT, readLeads, writeLeads } from "@/lib/leads";
+import { createLead, LEADS_EVENT, openLeadEditor, readLeads, writeLeads } from "@/lib/leads";
+import { confirmAction } from "@/components/ConfirmDialog";
+import { askForEditAccess, useAccess } from "@/components/EditAccess";
 import { readTasks, TASKS_EVENT } from "@/lib/tasks";
 import { CURRENCIES, formatCurrency, formatCurrencyTotals, readWorkspaceCurrency } from "@/lib/currency";
 import { clearWorkspacePayments, deleteWorkspaceRecord } from "@/lib/backendSync";
@@ -24,7 +26,10 @@ export default function WorkspaceBoard() {
   const [payments, setPayments] = useState([]);
   const [activity, setActivity] = useState([]);
   const [showClientForm, setShowClientForm] = useState(false);
-  const [draft, setDraft] = useState({ name: "", contact: "", email: "", service: "", notes: "" });
+  const [draft, setDraft] = useState({ name: "", contact: "", email: "", phone: "", value: "", service: "", notes: "" });
+  const [editingActivity, setEditingActivity] = useState(null);
+  const [editingPayment, setEditingPayment] = useState(null);
+  const { canEdit } = useAccess();
   const [selectedClient, setSelectedClient] = useState(null);
   const [workNote, setWorkNote] = useState("");
   const [paymentDraft, setPaymentDraft] = useState({ clientId: "", service: "", amount: "", currency: "USD", status: "Paid", date: new Date().toISOString().slice(0, 10), source: "Manual" });
@@ -36,6 +41,15 @@ export default function WorkspaceBoard() {
     setTasks(readTasks());
     setPayments(readStored(PAYMENT_KEY));
     setActivity(readStored(ACTIVITY_KEY));
+    setSelectedClient((current) => current ? (readLeads().find((item) => String(item.id) === String(current.id)) || current) : current);
+  };
+  const flash = (message) => { setNotice(message); if (message) window.setTimeout(() => setNotice((current) => current === message ? "" : current), 5000); };
+  // Owners/admins (and members an admin allowed) may change or delete. Others are asked to request access.
+  const allowed = async (what) => {
+    if (canEdit) return true;
+    const message = await askForEditAccess(what);
+    if (message) flash(message);
+    return false;
   };
   useEffect(() => {
     const currentCurrency = readWorkspaceCurrency();
@@ -93,13 +107,13 @@ export default function WorkspaceBoard() {
   const addClient = (event) => {
     event.preventDefault();
     if (!draft.name.trim()) return;
-    const record = createLead({ businessName: draft.name, contactName: draft.contact || draft.name, email: draft.email, source: "Existing client", stage: "Won", owner: "You", about: draft.notes, service: draft.service, recordType: "client" });
+    const record = createLead({ businessName: draft.name, contactName: draft.contact || draft.name, email: draft.email, phone: draft.phone, value: draft.value, source: "Existing client", stage: "Won", owner: "You", about: draft.notes, service: draft.service, recordType: "client" });
     const next = [record, ...readLeads()];
     writeLeads(next);
     const entry = { id: crypto.randomUUID(), clientId: record.id, type: "system", title: "Client added", note: `${record.name} was added as an existing client.`, createdAt: new Date().toISOString() };
     const nextActivity = [entry, ...readStored(ACTIVITY_KEY)];
     localStorage.setItem(ACTIVITY_KEY, JSON.stringify(nextActivity));
-    setDraft({ name: "", contact: "", email: "", service: "", notes: "" });
+    setDraft({ name: "", contact: "", email: "", phone: "", value: "", service: "", notes: "" });
     setShowClientForm(false);
     setSelectedClient(record);
     refresh();
@@ -130,8 +144,88 @@ export default function WorkspaceBoard() {
     setNotice("Payment record saved.");
     window.setTimeout(() => setNotice(""), 3000);
   };
+  const savePayment = async (event) => {
+    event.preventDefault();
+    if (!editingPayment || !(Number(editingPayment.amount) > 0)) return;
+    if (!(await allowed("payment records"))) return;
+    const ok = await confirmAction({ title: "Save payment changes?", message: `This payment will be updated to ${money(Number(editingPayment.amount), editingPayment.currency || workspaceCurrency)} (${editingPayment.status}).`, confirmLabel: "Save changes", tone: "neutral" });
+    if (!ok) return;
+    const updated = { ...editingPayment, amount: Number(editingPayment.amount), clientId: String(editingPayment.clientId) };
+    localStorage.setItem(PAYMENT_KEY, JSON.stringify(readStored(PAYMENT_KEY).map((item) => item.id === updated.id ? updated : item)));
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(readStored(ACTIVITY_KEY).map((item) => item.paymentId === updated.id ? { ...item, title: `${updated.status} payment recorded`, note: `${updated.service || "Payment"} · ${money(updated.amount, updated.currency)}` } : item)));
+    window.dispatchEvent(new Event("flowbase:payments-updated"));
+    window.dispatchEvent(new Event("flowbase:client-activity-updated"));
+    setEditingPayment(null);
+    refresh();
+    flash("Payment record updated.");
+  };
+  const startPaymentEdit = async (payment) => {
+    if (!(await allowed("payment records"))) return;
+    setEditingPayment({ ...payment, amount: String(payment.amount ?? ""), currency: payment.currency || workspaceCurrency });
+  };
+  const saveActivity = async (event) => {
+    event.preventDefault();
+    if (!editingActivity || !editingActivity.note.trim()) return;
+    const ok = await confirmAction({ title: "Save activity changes?", message: "The activity entry will be updated in this client's history.", confirmLabel: "Save changes", tone: "neutral" });
+    if (!ok) return;
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(readStored(ACTIVITY_KEY).map((item) => item.id === editingActivity.id ? { ...item, title: editingActivity.title.trim() || item.title, note: editingActivity.note.trim() } : item)));
+    window.dispatchEvent(new Event("flowbase:client-activity-updated"));
+    setEditingActivity(null);
+    refresh();
+    flash("Activity entry updated.");
+  };
+  const startActivityEdit = async (item) => {
+    if (!(await allowed("activity entries"))) return;
+    setEditingActivity({ id: item.id, title: item.title || "", note: item.note || "" });
+  };
+  const editClient = async (client) => {
+    if (!(await allowed("this client"))) return;
+    openLeadEditor(client);
+  };
+  const archiveClient = async (client) => {
+    if (!(await allowed("this client"))) return;
+    const ok = await confirmAction({ title: `Archive ${client.name}?`, message: "The client will be hidden from your client list. You can restore it later from Leads → Archived.", confirmLabel: "Archive", tone: "neutral" });
+    if (!ok) return;
+    writeLeads(readLeads().map((item) => item.id === client.id ? { ...item, archived: true } : item));
+    if (selectedClient?.id === client.id) setSelectedClient(null);
+    refresh();
+  };
+  const deleteClient = async (client) => {
+    if (!(await allowed("this client"))) return;
+    const ok = await confirmAction({ title: `Delete ${client.name}?`, message: "This removes the client and its activity history for everyone in this workspace. This cannot be undone.", confirmLabel: "Delete client" });
+    if (!ok) return;
+    writeLeads(readLeads().filter((item) => item.id !== client.id));
+    const rest = readStored(ACTIVITY_KEY).filter((item) => String(item.clientId) !== String(client.id));
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(rest));
+    if (selectedClient?.id === client.id) setSelectedClient(null);
+    refresh();
+  };
+  const clearClientActivity = async () => {
+    if (!(await allowed("activity entries"))) return;
+    const ok = await confirmAction({ title: "Clear all activity?", message: `Every activity entry for ${selectedClient.name} will be deleted. This cannot be undone.`, confirmLabel: "Clear activity" });
+    if (!ok) return;
+    localStorage.setItem(ACTIVITY_KEY, JSON.stringify(readStored(ACTIVITY_KEY).filter((item) => String(item.clientId) !== String(selectedClient.id))));
+    window.dispatchEvent(new Event("flowbase:client-activity-updated"));
+    refresh();
+  };
+  const paymentRow = (payment, showAccount = true) => {
+    const account = leads.find((record) => String(record.id) === String(payment.clientId));
+    if (editingPayment?.id === payment.id) return <form className="payments-row inline-edit-form" key={payment.id} onSubmit={savePayment}>
+      <div className="inline-edit-grid">
+        <label>Lead or client<select value={editingPayment.clientId} onChange={(event) => setEditingPayment({ ...editingPayment, clientId: event.target.value })}>{leads.map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</select></label>
+        <label>Service<input value={editingPayment.service || ""} onChange={(event) => setEditingPayment({ ...editingPayment, service: event.target.value })} placeholder="Service or reason"/></label>
+        <label>Amount<input type="number" min="0.01" step="0.01" required value={editingPayment.amount} onChange={(event) => setEditingPayment({ ...editingPayment, amount: event.target.value })}/></label>
+        <label>Currency<select value={editingPayment.currency} onChange={(event) => setEditingPayment({ ...editingPayment, currency: event.target.value })}>{CURRENCIES.map((currency) => <option key={currency.code} value={currency.code}>{currency.code}</option>)}</select></label>
+        <label>Status<select value={editingPayment.status} onChange={(event) => setEditingPayment({ ...editingPayment, status: event.target.value })}><option>Paid</option><option>Expected</option><option>Overdue</option></select></label>
+        <label>Date<input type="date" value={editingPayment.date || ""} onChange={(event) => setEditingPayment({ ...editingPayment, date: event.target.value })}/></label>
+      </div>
+      <div className="inline-edit-buttons"><button type="button" onClick={() => setEditingPayment(null)}>Cancel</button><button type="submit">Save payment</button></div>
+    </form>;
+    return <article className="payments-row" key={payment.id}>{showAccount ? <b>{account?.name || "Removed account"}</b> : <b>{payment.service || "Payment"}</b>}<span>{showAccount ? payment.service || "—" : payment.source || "Manual"}</span><span>{payment.date}</span><strong>{money(payment.amount, payment.currency || workspaceCurrency)}</strong><span><i className={`payment-status ${String(payment.status || "").toLowerCase()}`}>{payment.status}</i><small>{payment.source || "Manual"}</small><span className="row-edit-actions"><button type="button" onClick={() => startPaymentEdit(payment)} aria-label={`Edit payment for ${account?.name || "account"}`}>Edit</button><button type="button" className="danger" onClick={() => deletePayment(payment)} aria-label={`Delete payment for ${account?.name || "account"}`}>Delete</button></span></span></article>;
+  };
   const deletePayment = async (payment) => {
-    if (!window.confirm("Delete this payment record? This cannot be undone.")) return;
+    if (!(await allowed("payment records"))) return;
+    if (!(await confirmAction({ title: "Delete this payment?", message: `${money(payment.amount, payment.currency || workspaceCurrency)} · ${payment.service || "Payment"} will be removed. This cannot be undone.`, confirmLabel: "Delete payment" }))) return;
     try {
       await deleteWorkspaceRecord("payments", payment.id);
       refresh();
@@ -141,7 +235,8 @@ export default function WorkspaceBoard() {
     }
   };
   const deleteActivity = async (item) => {
-    if (!window.confirm("Delete this activity entry? This cannot be undone.")) return;
+    if (!(await allowed("activity entries"))) return;
+    if (!(await confirmAction({ title: "Delete this activity entry?", message: `“${item.note || item.title}” will be removed from the history. This cannot be undone.`, confirmLabel: "Delete entry" }))) return;
     try {
       await deleteWorkspaceRecord("lead_activities", item.id);
       refresh();
@@ -151,7 +246,8 @@ export default function WorkspaceBoard() {
     }
   };
   const clearPayments = async () => {
-    if (!payments.length || !window.confirm(`Delete all ${payments.length} payment records? This cannot be undone.`)) return;
+    if (!payments.length || !(await allowed("payment records"))) return;
+    if (!(await confirmAction({ title: `Delete all ${payments.length} payments?`, message: "Every payment record in this workspace will be removed. This cannot be undone.", confirmLabel: "Delete all" }))) return;
     try {
       await clearWorkspacePayments();
       refresh();
@@ -179,28 +275,29 @@ export default function WorkspaceBoard() {
     {tab === "Leads" && <LeadsTable />}
 
     {tab === "Clients" && <section className="workspace-panel workspace-clients-panel">
-      {selectedClient ? <><header><div><button type="button" className="workspace-back" onClick={() => setSelectedClient(null)}>← Clients</button><h2>{selectedClient.name}</h2><p>{selectedClient.contact || "Client"}{selectedClient.email ? ` · ${selectedClient.email}` : ""}</p></div><button type="button" onClick={() => setSelectedClient(null)}>Close</button></header><div className="client-record-grid"><article className="client-record-card"><span>STATUS</span><b>Current client</b><small>Added {selectedClient.date || "recently"}</small></article><article className="client-record-card"><span>SERVICE</span><b>{selectedClient.service || "Add service details"}</b><small>{selectedClient.about || "Keep service notes and context here."}</small></article><article className="client-record-card"><span>PAYMENTS RECORDED</span><b>{formatCurrencyTotals(selectedReceived, workspaceCurrency)}</b><small>{selectedPayments.length} payment entries</small></article></div><form className="client-work-form" onSubmit={addWorkNote}><label htmlFor="client-work-note">Log work, change, or client update</label><textarea id="client-work-note" value={workNote} onChange={(event) => setWorkNote(event.target.value)} placeholder="For example: website downtime investigated; plugin updated; email campaign prepared."/><button type="submit" className="workspace-action"><Icon name="plus" size={14}/>Add to activity</button></form>
+      {selectedClient ? <><header><div><button type="button" className="workspace-back" onClick={() => setSelectedClient(null)}>← Clients</button><h2>{selectedClient.name}</h2><p>{selectedClient.contact && selectedClient.contact !== "New contact" ? selectedClient.contact : "Client"}{selectedClient.email ? ` · ${selectedClient.email}` : ""}{selectedClient.phone ? ` · ${selectedClient.phone}` : ""}</p></div><div className="row-edit-actions client-head-actions"><button type="button" onClick={() => editClient(selectedClient)}><Icon name={canEdit ? "pencil" : "lock"} size={13}/> {canEdit ? "Edit client" : "Ask to edit"}</button><button type="button" onClick={() => setSelectedClient(null)}>Close</button></div></header><div className="client-record-grid"><article className="client-record-card"><span>STATUS</span><b>Current client</b><small>Added {selectedClient.date || "recently"}</small></article><article className="client-record-card"><span>SERVICE</span><b>{selectedClient.service || "Add service details"}</b><small>{selectedClient.about || "Keep service notes and context here."}</small></article><article className="client-record-card"><span>PAYMENTS RECORDED</span><b>{formatCurrencyTotals(selectedReceived, workspaceCurrency)}</b><small>{selectedPayments.length} payment {selectedPayments.length === 1 ? "entry" : "entries"}{selectedClient.value ? ` · estimated ${money(selectedClient.value, workspaceCurrency)}` : ""}</small></article></div><form className="client-work-form" onSubmit={addWorkNote}><label htmlFor="client-work-note">Log work, change, or client update</label><textarea id="client-work-note" value={workNote} onChange={(event) => setWorkNote(event.target.value)} placeholder="For example: website downtime investigated; plugin updated; email campaign prepared."/><button type="submit" className="workspace-action"><Icon name="plus" size={14}/>Add to activity</button></form>
 
         <div className="client-record-lower">
           {/* LEFT COLUMN: activity list on top, Clear activity button in its own row underneath */}
           <div className="client-activity-column">
             <section>
               <h3>Activity history</h3>
-              {selectedActivity.map((item) => <article className="workspace-activity-row" key={item.id}><i/><div><b>{item.title}</b><small>{item.note}</small></div><time>{new Date(item.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</time>{item.type === "work" && <button type="button" className="client-clear-activity" onClick={() => deleteActivity(item)} aria-label="Delete activity entry">Delete</button>}</article>)}
+              {selectedActivity.map((item) => editingActivity?.id === item.id ? <form className="workspace-activity-row inline-edit-form" key={item.id} onSubmit={saveActivity}><label>Title<input value={editingActivity.title} onChange={(event) => setEditingActivity({ ...editingActivity, title: event.target.value })}/></label><label>Details<textarea required value={editingActivity.note} onChange={(event) => setEditingActivity({ ...editingActivity, note: event.target.value })}/></label><div className="inline-edit-buttons"><button type="button" onClick={() => setEditingActivity(null)}>Cancel</button><button type="submit">Save entry</button></div></form> : <article className="workspace-activity-row" key={item.id}><i/><div><b>{item.title}</b><small>{item.note}</small></div><time>{new Date(item.createdAt).toLocaleString("en-US", { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" })}</time>{["work", "note"].includes(item.type) && <span className="row-edit-actions"><button type="button" onClick={() => startActivityEdit(item)} aria-label="Edit activity entry">Edit</button><button type="button" className="danger" onClick={() => deleteActivity(item)} aria-label="Delete activity entry">Delete</button></span>}</article>)}
               {selectedActivity.length === 0 && <p className="workspace-muted">No work has been logged for this client.</p>}
             </section>
             {selectedActivity.length > 0 && (
               <div className="client-activity-actions">
-                <button type="button" className="client-clear-activity" onClick={() => { if (!window.confirm("Delete all activity for this client?")) return; localStorage.setItem(ACTIVITY_KEY, JSON.stringify(readStored(ACTIVITY_KEY).filter((item) => String(item.clientId) !== String(selectedClient.id)))); window.dispatchEvent(new Event("flowbase:client-activity-updated")); refresh(); }}>Clear activity</button>
+                <button type="button" className="client-clear-activity" onClick={clearClientActivity}>Clear activity</button>
               </div>
             )}
           </div>
 
           {/* RIGHT COLUMN: upcoming work (unchanged) */}
-          <section><h3>Upcoming work</h3>{clientTasks.filter((task) => task.clientId === selectedClient.id || task.lead === selectedClient.name).map((task) => <article className="client-mini-task" key={task.id}><Icon name="tasks" size={15}/><span><b>{task.title}</b><small>{task.due || task.date || "No due date"}</small></span></article>)}{clientTasks.filter((task) => task.clientId === selectedClient.id || task.lead === selectedClient.name).length === 0 && <p className="workspace-muted">Client tasks will appear here when assigned.</p>}<Link href="/tasks" className="workspace-inline-link">Open all tasks <Icon name="arrow" size={13}/></Link></section>
-        </div></> : <><header><div><h2>Clients</h2><p>Current and former client accounts, with their work kept together.</p></div><button type="button" className="workspace-action" onClick={() => setShowClientForm((value) => !value)}><Icon name="plus" size={14}/>Add existing client</button></header>{showClientForm && <form className="workspace-client-form" onSubmit={addClient}><label>Business or client name<input required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Client name"/></label><label>Contact name<input value={draft.contact} onChange={(event) => setDraft({ ...draft, contact: event.target.value })} placeholder="Primary contact"/></label><label>Email<input type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="name@company.com"/></label><label>Current service<input value={draft.service} onChange={(event) => setDraft({ ...draft, service: event.target.value })} placeholder="Website care, email marketing…"/></label><label className="wide">Notes<textarea value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} placeholder="Existing context, work in progress, or client preferences"/></label><div className="workspace-form-actions"><button type="button" onClick={() => setShowClientForm(false)}>Cancel</button><button type="submit" className="workspace-action">Save client</button></div></form>}<div className="workspace-client-grid">{clients.map((client) => <article className="workspace-client-card-wrap" key={client.id}><button type="button" className="workspace-client-card" onClick={() => setSelectedClient(client)}><span className="workspace-client-avatar">{client.initials}</span><span><b>{client.name}</b><small>{client.contact || "Client"}{client.email ? ` · ${client.email}` : ""}</small><small>{client.service || "No active service recorded"}</small></span><i>Active</i><Icon name="arrow" size={15}/></button><button className="workspace-client-remove" type="button" onClick={() => { writeLeads(readLeads().map((item) => item.id === client.id ? { ...item, archived: true } : item)); refresh(); }}>Archive</button><button className="workspace-client-remove" type="button" onClick={() => { if (!window.confirm(`Delete ${client.name}?`)) return; writeLeads(readLeads().filter((item) => item.id !== client.id)); const rest = readStored(ACTIVITY_KEY).filter((item) => String(item.clientId) !== String(client.id)); localStorage.setItem(ACTIVITY_KEY, JSON.stringify(rest)); refresh(); }}>Delete</button></article>)}</div>{clients.length === 0 && !showClientForm && <div className="workspace-empty"><Icon name="briefcase" size={24}/><b>No clients yet</b><span>Add a current client directly, or move a lead to Won in the Pipeline.</span><button type="button" onClick={() => setShowClientForm(true)}>Add existing client</button></div>}</>}
+          <section><h3>Upcoming work</h3>{clientTasks.filter((task) => task.clientId === selectedClient.id || task.lead === selectedClient.name).map((task) => <article className="client-mini-task" key={task.id}><Icon name="tasks" size={15}/><span><b>{task.title}</b><small>{task.due || task.date || "No due date"}</small></span></article>)}{clientTasks.filter((task) => task.clientId === selectedClient.id || task.lead === selectedClient.name).length === 0 && <p className="workspace-muted">Client tasks will appear here when assigned.</p>}<Link href="/tasks" className="workspace-inline-link">Open all tasks <Icon name="arrow" size={13}/></Link><h3 className="client-payments-title">Payments</h3>{selectedPayments.length ? <div className="payments-table client-payments-table">{selectedPayments.map((payment) => paymentRow(payment, false))}</div> : <p className="workspace-muted">No payments recorded for this client yet.</p>}</section>
+        </div></> : <><header><div><h2>Clients</h2><p>Current and former client accounts, with their work kept together.</p></div><button type="button" className="workspace-action" onClick={() => setShowClientForm((value) => !value)}><Icon name="plus" size={14}/>Add existing client</button></header>{showClientForm && <form className="workspace-client-form" onSubmit={addClient}><label>Business or client name<input required value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Client name"/></label><label>Contact name<input value={draft.contact} onChange={(event) => setDraft({ ...draft, contact: event.target.value })} placeholder="Primary contact"/></label><label>Email<input type="email" value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="name@company.com"/></label><label>Phone number<input type="tel" value={draft.phone} onChange={(event) => setDraft({ ...draft, phone: event.target.value })} placeholder="+234 801 234 5678"/></label><label>Estimated value<input type="number" min="0" step="0.01" value={draft.value} onChange={(event) => setDraft({ ...draft, value: event.target.value })} placeholder="0.00"/></label><label>Current service<input value={draft.service} onChange={(event) => setDraft({ ...draft, service: event.target.value })} placeholder="Website care, email marketing…"/></label><label className="wide">Notes<textarea value={draft.notes} onChange={(event) => setDraft({ ...draft, notes: event.target.value })} placeholder="Existing context, work in progress, or client preferences"/></label><div className="workspace-form-actions"><button type="button" onClick={() => setShowClientForm(false)}>Cancel</button><button type="submit" className="workspace-action">Save client</button></div></form>}<div className="workspace-client-grid">{clients.map((client) => <article className="workspace-client-card-wrap" key={client.id}><button type="button" className="workspace-client-card" onClick={() => setSelectedClient(client)}><span className="workspace-client-avatar">{client.initials}</span><span><b>{client.name}</b><small>{client.contact || "Client"}{client.email ? ` · ${client.email}` : ""}</small><small>{client.service || "No active service recorded"}</small></span><i>Active</i><Icon name="arrow" size={15}/></button><button className="workspace-client-remove" type="button" onClick={() => editClient(client)}>Edit</button><button className="workspace-client-remove" type="button" onClick={() => archiveClient(client)}>Archive</button><button className="workspace-client-remove" type="button" onClick={() => deleteClient(client)}>Delete</button></article>)}</div>{clients.length === 0 && !showClientForm && <div className="workspace-empty"><Icon name="briefcase" size={24}/><b>No clients yet</b><span>Add a current client directly, or move a lead to Won in the Pipeline.</span><button type="button" onClick={() => setShowClientForm(true)}>Add existing client</button></div>}</>}
     </section>}
 
-    {tab === "Payments" && <section className="workspace-panel workspace-payments-panel"><header><div><h2>Payments</h2><p>Keep payment records for leads and clients, whether received manually or captured from a connected source.</p></div>{payments.length > 0 && <button type="button" className="workspace-action secondary" onClick={clearPayments}>Clear payments</button>}</header><div className="payment-capture-options"><article className="payment-option active"><span className="payment-option-icon"><Icon name="note" size={18}/></span><div><b>Manual entry</b><small>Record payments made outside Flowbase.</small></div><strong>Ready</strong></article><article className="payment-option"><span className="payment-option-icon"><Icon name="mail" size={18}/></span><div><b>Automatic capture</b><small>Import payment confirmations from a connected payment provider or billing email.</small></div><button type="button" onClick={() => setNotice("Automatic capture needs an email or payment-provider connection and backend credentials. The record structure is ready for that connection.")}>Connection setup</button></article></div><form className="workspace-client-form payment-form" onSubmit={addPayment}><label>Lead or client<select required value={paymentDraft.clientId} onChange={(event) => setPaymentDraft({ ...paymentDraft, clientId: event.target.value })}><option value="">Choose a record</option>{leads.map((record) => <option key={record.id} value={record.id}>{record.name} · {isClient(record) ? "Client" : "Lead"}</option>)}</select></label><label>Service or reason<input value={paymentDraft.service} onChange={(event) => setPaymentDraft({ ...paymentDraft, service: event.target.value })} placeholder="Website maintenance"/></label><label>Amount<input type="number" min="0.01" step="0.01" required value={paymentDraft.amount} onChange={(event) => setPaymentDraft({ ...paymentDraft, amount: event.target.value })} placeholder="0.00"/></label><label>Currency<select value={paymentDraft.currency} onChange={(event) => setPaymentDraft({ ...paymentDraft, currency: event.target.value })}>{CURRENCIES.map((currency) => <option key={currency.code} value={currency.code}>{currency.code}</option>)}</select></label><label>Status<select value={paymentDraft.status} onChange={(event) => setPaymentDraft({ ...paymentDraft, status: event.target.value })}><option>Paid</option><option>Expected</option><option>Overdue</option></select></label><label>Date<input type="date" value={paymentDraft.date} onChange={(event) => setPaymentDraft({ ...paymentDraft, date: event.target.value })}/></label><div className="workspace-form-actions"><button type="submit" className="workspace-action"><Icon name="plus" size={14}/>Record payment</button></div></form><div className="payments-table"><div className="payments-row payments-head"><span>LEAD / CLIENT</span><span>SERVICE</span><span>DATE</span><span>AMOUNT</span><span>STATUS / SOURCE</span></div>{payments.map((payment) => { const account = leads.find((record) => String(record.id) === String(payment.clientId)); return <article className="payments-row" key={payment.id}><b>{account?.name || "Removed account"}</b><span>{payment.service || "—"}</span><span>{payment.date}</span><strong>{money(payment.amount, payment.currency || workspaceCurrency)}</strong><span><i className={`payment-status ${payment.status.toLowerCase()}`}>{payment.status}</i><small>{payment.source || "Manual"}</small><button type="button" className="payment-delete-button" onClick={() => deletePayment(payment)} aria-label={`Delete payment for ${account?.name || "account"}`}>Delete</button></span></article>; })}{payments.length === 0 && <div className="workspace-empty compact"><Icon name="note" size={22}/><b>No payment records</b><span>Manual entries and connected-source captures will appear here.</span></div>}</div>{notice && <p className="workspace-notice" role="status">{notice}<button type="button" onClick={() => setNotice("")}>Dismiss</button></p>}</section>}
+    {tab === "Payments" && <section className="workspace-panel workspace-payments-panel"><header><div><h2>Payments</h2><p>Keep payment records for leads and clients, whether received manually or captured from a connected source.</p></div>{payments.length > 0 && <button type="button" className="workspace-action secondary" onClick={clearPayments}>Clear payments</button>}</header><div className="payment-capture-options"><article className="payment-option active"><span className="payment-option-icon"><Icon name="note" size={18}/></span><div><b>Manual entry</b><small>Record payments made outside Flowbase.</small></div><strong>Ready</strong></article><article className="payment-option"><span className="payment-option-icon"><Icon name="mail" size={18}/></span><div><b>Automatic capture</b><small>Import payment confirmations from a connected payment provider or billing email.</small></div><button type="button" onClick={() => setNotice("Automatic capture needs an email or payment-provider connection and backend credentials. The record structure is ready for that connection.")}>Connection setup</button></article></div><form className="workspace-client-form payment-form" onSubmit={addPayment}><label>Lead or client<select required value={paymentDraft.clientId} onChange={(event) => setPaymentDraft({ ...paymentDraft, clientId: event.target.value })}><option value="">Choose a record</option>{leads.map((record) => <option key={record.id} value={record.id}>{record.name} · {isClient(record) ? "Client" : "Lead"}</option>)}</select></label><label>Service or reason<input value={paymentDraft.service} onChange={(event) => setPaymentDraft({ ...paymentDraft, service: event.target.value })} placeholder="Website maintenance"/></label><label>Amount<input type="number" min="0.01" step="0.01" required value={paymentDraft.amount} onChange={(event) => setPaymentDraft({ ...paymentDraft, amount: event.target.value })} placeholder="0.00"/></label><label>Currency<select value={paymentDraft.currency} onChange={(event) => setPaymentDraft({ ...paymentDraft, currency: event.target.value })}>{CURRENCIES.map((currency) => <option key={currency.code} value={currency.code}>{currency.code}</option>)}</select></label><label>Status<select value={paymentDraft.status} onChange={(event) => setPaymentDraft({ ...paymentDraft, status: event.target.value })}><option>Paid</option><option>Expected</option><option>Overdue</option></select></label><label>Date<input type="date" value={paymentDraft.date} onChange={(event) => setPaymentDraft({ ...paymentDraft, date: event.target.value })}/></label><div className="workspace-form-actions"><button type="submit" className="workspace-action"><Icon name="plus" size={14}/>Record payment</button></div></form><div className="payments-table"><div className="payments-row payments-head"><span>LEAD / CLIENT</span><span>SERVICE</span><span>DATE</span><span>AMOUNT</span><span>STATUS / SOURCE</span></div>{payments.map((payment) => paymentRow(payment))}{payments.length === 0 && <div className="workspace-empty compact"><Icon name="note" size={22}/><b>No payment records</b><span>Manual entries and connected-source captures will appear here.</span></div>}</div></section>}
+    {notice && <p className="workspace-notice workspace-toast" role="status">{notice}<button type="button" onClick={() => setNotice("")}>Dismiss</button></p>}
   </main>;
 }

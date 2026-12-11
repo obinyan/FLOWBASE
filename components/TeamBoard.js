@@ -5,7 +5,8 @@ import { createPortal } from "react-dom";
 import Icon from "@/components/Icons";
 import { readLeads } from "@/lib/leads";
 import { localDateKey, readTasks } from "@/lib/tasks";
-import { changeMemberStatus, createWorkspaceInvitation, deleteWorkspaceInvitation, getTeamData, removeWorkspaceMember, saveTeamRole } from "@/lib/backendSync";
+import { changeMemberStatus, createWorkspaceInvitation, deleteWorkspaceInvitation, getTeamData, removeWorkspaceMember, saveTeamRole, setMemberEditAccess } from "@/lib/backendSync";
+import { confirmAction } from "@/components/ConfirmDialog";
 
 const SEED = [];
 const ROLES = ["Owner", "Admin", "Member", "Viewer"];
@@ -80,11 +81,12 @@ export default function TeamBoard() {
     try {
       if (patch.role && patch.role !== member.role) await saveTeamRole(member.userId, patch.role);
       if (patch.status && patch.status !== member.status) await changeMemberStatus(member.userId, patch.status);
+      if (typeof patch.canEdit === "boolean" && (patch.role || member.role) === "Member" && patch.canEdit !== Boolean(member.canEdit)) await setMemberEditAccess(member.userId, patch.canEdit);
       window.dispatchEvent(new Event("flowbase:team-updated"));
     } catch (error) { console.error("Could not update team member:", error); }
   };
   const openInvite = () => { setDraft({ name: "", email: "", role: "Member", status: "Active", leads: 0, tasks: 0 }); setModal({ type: "invite" }); };
-  const openEdit = (member) => { setDraft({ name: member.name, email: member.email, role: member.role, status: member.status, leads: member.leads, tasks: member.tasks }); setModal({ type: "edit", id: member.id }); };
+  const openEdit = (member) => { setDraft({ name: member.name, email: member.email, role: member.role, status: member.status, leads: member.leads, tasks: member.tasks, canEdit: Boolean(member.canEdit) }); setModal({ type: "edit", id: member.id }); };
   const saveMember = async (event) => {
     event.preventDefault();
     if (!draft.email.trim()) return;
@@ -96,7 +98,9 @@ export default function TeamBoard() {
           await deleteWorkspaceInvitation(member.id);
           await createWorkspaceInvitation(draft.email.trim(), draft.role);
         } else {
-          await updateMember(modal.id, { role: draft.role, status: draft.status });
+          const ok = await confirmAction({ title: `Save changes for ${member?.name || "this member"}?`, message: "Their role and access will change straight away.", confirmLabel: "Save changes", tone: "neutral" });
+          if (!ok) return;
+          await updateMember(modal.id, { role: draft.role, status: draft.status, canEdit: Boolean(draft.canEdit) });
         }
       }
       setModal(null);
@@ -105,6 +109,10 @@ export default function TeamBoard() {
   };
   const removeMember = async (id) => {
     const member = members.find((item) => item.id === id);
+    const ok = await confirmAction(member?.invitation
+      ? { title: "Revoke this invitation?", message: `${member.email} will no longer be able to join with this invitation.`, confirmLabel: "Revoke invitation" }
+      : { title: `Remove ${member?.name || "this member"}?`, message: "They will lose access to this workspace straight away. Their leads and tasks stay in the workspace.", confirmLabel: "Remove member" });
+    if (!ok) { setMenuId(null); return; }
     try {
       if (member?.invitation) await deleteWorkspaceInvitation(id);
       else if (member?.userId && !member.isCurrent) await removeWorkspaceMember(member.userId);
@@ -144,6 +152,6 @@ export default function TeamBoard() {
       <button type="button" className="team-activity-link" onClick={() => setModal({ type: "activity" })}>View team activity <Icon name="arrow" size={13} /></button>
     </aside></div>
 
-    {modal && <div className="pipeline-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}><section className="pipeline-modal team-modal" role="dialog" aria-modal="true" aria-labelledby="team-modal-title"><header><div><h2 id="team-modal-title">{modal.type === "invite" ? "Invite a teammate" : modal.type === "activity" ? "Team activity" : "Edit team member"}</h2><p>{modal.type === "invite" ? "Send an invitation to your workspace." : modal.type === "activity" ? "Recent changes across your workspace." : "Update access and team details."}</p></div><button type="button" aria-label="Close" onClick={() => setModal(null)}><Icon name="close" size={18} /></button></header>{modal.type === "activity" ? <div className="team-activity-modal-list"><p>No team activity yet. Updates will appear here as your team gets started.</p></div> : <form onSubmit={saveMember}><label>Full name<input autoFocus disabled={modal.type === "edit"} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Member name" /></label><label>Email address<input required type="email" disabled={modal.type === "edit" && !members.find((item) => item.id === modal.id)?.invitation} value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="name@company.com" /></label><div className="pipeline-modal-fields"><label>Role<select value={ROLES.includes(draft.role) ? draft.role : "Member"} onChange={(event) => setDraft({ ...draft, role: event.target.value })}>{ROLES.map((item) => <option key={item}>{item}</option>)}</select></label>{modal.type === "edit" && <label>Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}><option>Active</option><option>Suspended</option></select></label>}</div>{modal.type === "edit" && <div className="pipeline-modal-fields"><label>Open leads<input type="number" min="0" value={draft.leads} onChange={(event) => setDraft({ ...draft, leads: event.target.value })} /></label><label>Tasks this week<input type="number" min="0" value={draft.tasks} onChange={(event) => setDraft({ ...draft, tasks: event.target.value })} /></label></div>}<footer><button type="button" onClick={() => setModal(null)}>Cancel</button><button className="pipeline-add" type="submit">{modal.type === "invite" ? "Send invitation" : "Save changes"}</button></footer></form>}</section></div>}
+    {modal && <div className="pipeline-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setModal(null); }}><section className="pipeline-modal team-modal" role="dialog" aria-modal="true" aria-labelledby="team-modal-title"><header><div><h2 id="team-modal-title">{modal.type === "invite" ? "Invite a teammate" : modal.type === "activity" ? "Team activity" : "Edit team member"}</h2><p>{modal.type === "invite" ? "Send an invitation to your workspace." : modal.type === "activity" ? "Recent changes across your workspace." : "Update access and team details."}</p></div><button type="button" aria-label="Close" onClick={() => setModal(null)}><Icon name="close" size={18} /></button></header>{modal.type === "activity" ? <div className="team-activity-modal-list"><p>No team activity yet. Updates will appear here as your team gets started.</p></div> : <form onSubmit={saveMember}><label>Full name<input autoFocus disabled={modal.type === "edit"} value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} placeholder="Member name" /></label><label>Email address<input required type="email" disabled={modal.type === "edit" && !members.find((item) => item.id === modal.id)?.invitation} value={draft.email} onChange={(event) => setDraft({ ...draft, email: event.target.value })} placeholder="name@company.com" /></label><div className="pipeline-modal-fields"><label>Role<select value={ROLES.includes(draft.role) ? draft.role : "Member"} onChange={(event) => setDraft({ ...draft, role: event.target.value })}>{ROLES.map((item) => <option key={item}>{item}</option>)}</select></label>{modal.type === "edit" && <label>Status<select value={draft.status} onChange={(event) => setDraft({ ...draft, status: event.target.value })}><option>Active</option><option>Suspended</option></select></label>}</div>{modal.type === "edit" && !members.find((item) => item.id === modal.id)?.invitation && <div className="team-edit-access">{draft.role === "Member" ? <label className="team-edit-toggle"><input type="checkbox" checked={Boolean(draft.canEdit)} onChange={(event) => setDraft({ ...draft, canEdit: event.target.checked })} /><span><b>Can edit and delete records</b><small>Off: they can add leads, notes, tasks and payments, but must ask an admin before changing or deleting anything.</small></span></label> : <p>{["Owner", "Admin"].includes(draft.role) ? "Owners and admins can edit and delete everything in this workspace." : "Viewers can only look. They cannot add, edit or delete anything."}</p>}</div>}<footer><button type="button" onClick={() => setModal(null)}>Cancel</button><button className="pipeline-add" type="submit">{modal.type === "invite" ? "Send invitation" : "Save changes"}</button></footer></form>}</section></div>}
   </div>;
 }

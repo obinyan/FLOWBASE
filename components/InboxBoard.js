@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icons";
 import { INBOX_KEY, readInbox } from "@/lib/inbox";
@@ -22,6 +22,7 @@ export default function InboxBoard() {
   const [compose, setCompose] = useState({ to: "", text: "" });
   const [history, setHistory] = useState(false);
   const [hydrated, setHydrated] = useState(false);
+  const loadedSnapshot = useRef("");
   const [attachment, setAttachment] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false); // phones: show one conversation at a time
   const [tasks, setTasks] = useState([]);
@@ -50,6 +51,7 @@ export default function InboxBoard() {
   useEffect(() => {
     setView(new URLSearchParams(window.location.search).get("view") === "notifications" ? "notifications" : "messages");
     const saved = readInbox();
+    loadedSnapshot.current = JSON.stringify({ messages: saved.messages, notifications: saved.notifications });
     setMessages(saved.messages);
     setNotifications(saved.notifications);
     const messagesFromStorage = saved.messages;
@@ -59,6 +61,7 @@ export default function InboxBoard() {
   useEffect(() => {
     const refresh = () => {
       const saved = readInbox();
+      loadedSnapshot.current = JSON.stringify({ messages: saved.messages, notifications: saved.notifications });
       setMessages(saved.messages);
       setNotifications(saved.notifications);
       setSelectedId((current) => saved.messages.some((item) => item.id === current) ? current : saved.messages[0]?.id ?? null);
@@ -66,7 +69,9 @@ export default function InboxBoard() {
     window.addEventListener("flowbase:records-ready", refresh);
     return () => window.removeEventListener("flowbase:records-ready", refresh);
   }, []);
-  useEffect(() => { if (hydrated) { try { localStorage.setItem(KEY, JSON.stringify({ messages, notifications })); } catch {} window.dispatchEvent(new Event("flowbase:inbox-updated")); } }, [messages, notifications, hydrated]);
+  // Save only real changes made on this page; never write back the copy that was loaded,
+  // or newer data that arrived from the server meanwhile would be overwritten.
+  useEffect(() => { if (hydrated) { const snapshot = JSON.stringify({ messages, notifications }); if (snapshot === loadedSnapshot.current) return; loadedSnapshot.current = snapshot; try { localStorage.setItem(KEY, snapshot); } catch {} window.dispatchEvent(new Event("flowbase:inbox-updated")); } }, [messages, notifications, hydrated]);
 
   const selected = messages.find((item) => item.id === selectedId) || messages[0];
   const unreadMessages = messages.filter((item) => item.unread).length;

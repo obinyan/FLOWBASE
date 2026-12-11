@@ -56,7 +56,7 @@ export function TodayAgenda() {
   return (
     <section className="panel agenda">
       <div className="card-head"><div><h2>Today’s agenda</h2><small>{dateLabel}</small></div><Link href="/calendar" className="head-link">View calendar</Link></div>
-      <ol className={`timeline${items.length ? " dash-agenda" : ""}`}>
+      <ol className={`timeline${items.length ? " dash-agenda" : " is-empty"}`}>
         {items.slice(0, 5).map((item) => (
           <li key={item.id}>
             <time>{timeLabel(item.time)}</time>

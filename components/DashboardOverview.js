@@ -57,10 +57,10 @@ export default function DashboardOverview() {
         <h2 className="stat-label">ACTIVE CLIENTS</h2><div className="stat-value">{clients.length}</div><div className="stat-note">Accounts you’re serving</div><span className="stat-icon"><Icon name="briefcase" size={20}/></span>
       </Link>
       <Link href="/workspace?tab=leads" className="panel stat stat-due" aria-label={`${dueFollowUps} follow-ups due. Open leads.`}>
-        <h2 className="stat-label plain">FOLLOW-UPS DUE</h2><div className="stat-row"><strong>{dueFollowUps}</strong><span>Today or overdue</span></div>
+        <h2 className="stat-label">FOLLOW-UPS DUE</h2><div className="stat-value">{dueFollowUps}</div><div className="stat-note">Today or overdue</div>
       </Link>
       <Link href="/tasks" className="panel stat stat-workspace-tasks" aria-label={`${clientTasks.length} open client tasks. Open tasks.`}>
-        <h2 className="stat-label plain">OPEN CLIENT TASKS</h2><div className="stat-row"><strong>{clientTasks.length}</strong><span>Across your clients</span></div>
+        <h2 className="stat-label">OPEN CLIENT TASKS</h2><div className="stat-value">{clientTasks.length}</div><div className="stat-note">Across your clients</div>
       </Link>
     </section>
 

@@ -1,11 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icons";
 import { localDateKey, readTasks, syncTaskCalendar, taskIsOverdue, writeTasks } from "@/lib/tasks";
 import { LEADS_EVENT, readLeads } from "@/lib/leads";
 import { getTeamData } from "@/lib/backendSync";
+import { confirmAction } from "@/components/ConfirmDialog";
+import { askForEditAccess, useAccess } from "@/components/EditAccess";
 
 const TODAY = localDateKey();
 const fmtDate = (key) => key === TODAY ? "Today" : new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
@@ -23,6 +25,13 @@ export default function TasksBoard() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [menuId, setMenuId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
+  // Only save the task list after a change made on this page. Saving the screen's copy on load could
+  // overwrite (and delete) tasks that arrived from the server while the page was opening.
+  const userChanged = useRef(false);
+  const commitTasks = (updater) => { userChanged.current = true; setTasks(updater); };
+  const [editingId, setEditingId] = useState(null);
+  const [accessNotice, setAccessNotice] = useState("");
+  const { canEdit } = useAccess();
   const [draft, setDraft] = useState({ title: "", clientId: "", detail: "", priority: "Medium", date: TODAY, time: "10:00", owner: "You" });
 
   useEffect(() => {
@@ -56,7 +65,8 @@ export default function TasksBoard() {
     setStorageReady(true);
   }, []);
   useEffect(() => {
-    if (!storageReady || typeof window === "undefined") return;
+    if (!storageReady || typeof window === "undefined" || !userChanged.current) return;
+    userChanged.current = false;
     writeTasks(tasks);
     syncTaskCalendar(tasks);
   }, [tasks, storageReady]);
@@ -95,12 +105,47 @@ export default function TasksBoard() {
   const priorityTasks = tasks.filter((task) => !task.completed && ["High", "Urgent"].includes(task.priority));
   const focusedTask = priorityTasks[0];
   const toggleFilter = (name) => setFilters((current) => ({ ...current, [name]: !current[name] }));
-  const updateTask = (id, change) => setTasks((current) => current.map((task) => task.id === id ? { ...task, ...change } : task));
-  const addTask = (event) => {
+  const blankDraft = { title: "", clientId: "", detail: "", priority: "Medium", date: TODAY, time: "10:00", owner: "You" };
+  const allowed = async (task, completingOwn = false) => {
+    if (canEdit || (completingOwn && task?.owner === "You")) return true;
+    const message = await askForEditAccess("this task");
+    if (message) setAccessNotice(message);
+    return false;
+  };
+  const changeTask = (id, change) => commitTasks((current) => current.map((task) => task.id === id ? { ...task, ...change } : task));
+  const updateTask = async (id, change) => {
+    const task = tasks.find((item) => item.id === id);
+    const completingOwn = Object.keys(change).length === 1 && "completed" in change;
+    if (!(await allowed(task, completingOwn))) return;
+    changeTask(id, change);
+  };
+  const openNewTask = () => { setEditingId(null); setDraft(blankDraft); setFormOpen(true); };
+  const startEdit = async (task) => {
+    setMenuId(null);
+    if (!(await allowed(task))) return;
+    setEditingId(task.id);
+    setDraft({ title: task.title || "", clientId: String(task.clientId || accounts.find((item) => item.name === task.lead)?.id || ""), detail: task.detail || "", priority: task.priority || "Medium", date: task.due || task.date || TODAY, time: task.time || "10:00", owner: task.owner || "You" });
+    setFormOpen(true);
+  };
+  const removeTask = async (task) => {
+    setMenuId(null);
+    if (!(await allowed(task))) return;
+    if (!(await confirmAction({ title: "Delete this task?", message: `“${task.title}” will be removed for everyone in this workspace. This cannot be undone.`, confirmLabel: "Delete task" }))) return;
+    commitTasks((current) => current.filter((item) => item.id !== task.id));
+  };
+  const addTask = async (event) => {
     event.preventDefault();
     const account = accounts.find((item) => String(item.id) === String(draft.clientId));
     if (!draft.title.trim() || !account) return;
-    setTasks((current) => [...current, { ...draft, lead: account.name, clientId: account.id, id: crypto.randomUUID(), due: draft.date, detail: draft.detail || "Task for this record", completed: false }]);
+    if (editingId) {
+      if (!(await confirmAction({ title: "Save task changes?", message: `“${draft.title.trim()}” will be updated.`, confirmLabel: "Save changes", tone: "neutral" }))) return;
+      changeTask(editingId, { ...draft, title: draft.title.trim(), lead: account.name, clientId: account.id, due: draft.date, detail: draft.detail || "Task for this record" });
+      setEditingId(null);
+      setDraft(blankDraft);
+      setFormOpen(false);
+      return;
+    }
+    commitTasks((current) => [...current, { ...draft, lead: account.name, clientId: account.id, id: crypto.randomUUID(), due: draft.date, detail: draft.detail || "Task for this record", completed: false }]);
     setDraft({ title: "", clientId: "", detail: "", priority: "Medium", date: TODAY, time: "10:00", owner: "You" });
     setFormOpen(false);
   };
@@ -115,7 +160,8 @@ export default function TasksBoard() {
   const workload = [...new Set(["You", ...taskAssignees.map((assignee) => assignee.value)])].map((owner) => ({ owner, count: tasks.filter((task) => task.owner === owner && !task.completed).length }));
 
   return <div className="tasks-page">
-    <section className="tasks-heading panel"><div><h1>Tasks</h1><p>Keep important follow-ups moving, one action at a time.</p></div><div className="tasks-heading-actions"><label className="tasks-top-search"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search tasks" />{query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><Icon name="close" size={14} /></button>}</label><button type="button" className="tasks-add-button" onClick={() => setFormOpen(true)}><Icon name="plus" size={16} />Add task</button></div></section>
+    {accessNotice && <p className="workspace-notice workspace-toast" role="status">{accessNotice}<button type="button" onClick={() => setAccessNotice("")}>Dismiss</button></p>}
+    <section className="tasks-heading panel"><div><h1>Tasks</h1><p>Keep important follow-ups moving, one action at a time.</p></div><div className="tasks-heading-actions"><label className="tasks-top-search"><Icon name="search" size={16} /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search" aria-label="Search tasks" />{query && <button type="button" aria-label="Clear search" onClick={() => setQuery("")}><Icon name="close" size={14} /></button>}</label><button type="button" className="tasks-add-button" onClick={openNewTask}><Icon name="plus" size={16} />Add task</button></div></section>
 
     <section className="tasks-overview"><div className="tasks-overview-title"><h2 className="section-kicker">Work Management</h2></div><div className="tasks-stats">
       <button type="button" className="tasks-stat" style={{ "--task-stat-color": "#9b82ff" }} onClick={() => { setTab("All tasks"); setFilters({ assigned: false, due: true, overdue: false, completed: false }); }}><span>DUE TODAY</span><strong>{dueToday}</strong><small>{priorityTasks.filter((task) => task.due === TODAY).length} high priority</small></button>
@@ -136,7 +182,7 @@ export default function TasksBoard() {
         <span className={`task-priority-badge ${task.priority.toLowerCase()}`}><i />{task.priority}</span>
         <span className={`task-time ${taskIsOverdue(task, today) ? "is-overdue" : ""}`}><Icon name="calendar" size={12} />{taskIsOverdue(task, today) ? `Overdue · ${fmtDate(task.due)}` : task.due === today ? task.time : `${fmtDate(task.due)}, ${task.time}`}</span>
         <span className="task-assignee"><i>{task.owner === "You" ? "Y" : (task.owner || "?").slice(0, 1).toUpperCase()}</i>{task.owner}</span>
-        <div className="task-menu-wrap"><button type="button" aria-label={`Actions for ${task.title}`} aria-expanded={menuId === task.id} onClick={() => setMenuId(menuId === task.id ? null : task.id)}><Icon name="more" size={18} /></button>{menuId === task.id && <div className="pipeline-popover"><button type="button" onClick={() => { updateTask(task.id, { priority: task.priority === "High" ? "Medium" : "High" }); setMenuId(null); }}>{task.priority === "High" ? "Lower priority" : "Mark high priority"}</button>{assignOptions.filter((assignee) => assignee.value !== task.owner).map((assignee) => <button key={assignee.value} type="button" onClick={() => { updateTask(task.id, { owner: assignee.value }); setMenuId(null); }}>{assignee.value === "You" ? "Assign to me" : `Assign to ${assignee.label}`}</button>)}<button type="button" onClick={() => { updateTask(task.id, { completed: !task.completed }); setMenuId(null); }}>{task.completed ? "Reopen task" : "Mark complete"}</button></div>}</div>
+        <div className="task-menu-wrap"><button type="button" aria-label={`Actions for ${task.title}`} aria-expanded={menuId === task.id} onClick={() => setMenuId(menuId === task.id ? null : task.id)}><Icon name="more" size={18} /></button>{menuId === task.id && <div className="pipeline-popover"><button type="button" onClick={() => { updateTask(task.id, { priority: task.priority === "High" ? "Medium" : "High" }); setMenuId(null); }}>{task.priority === "High" ? "Lower priority" : "Mark high priority"}</button>{assignOptions.filter((assignee) => assignee.value !== task.owner).map((assignee) => <button key={assignee.value} type="button" onClick={() => { updateTask(task.id, { owner: assignee.value }); setMenuId(null); }}>{assignee.value === "You" ? "Assign to me" : `Assign to ${assignee.label}`}</button>)}<button type="button" onClick={() => { updateTask(task.id, { completed: !task.completed }); setMenuId(null); }}>{task.completed ? "Reopen task" : "Mark complete"}</button><button type="button" onClick={() => startEdit(task)}>Edit task</button><button type="button" className="danger" onClick={() => removeTask(task)}>Delete task</button></div>}</div>
       </article>)}</div></section> : null)}{visibleGroups.every(([, items]) => items.length === 0) && <div className="tasks-empty"><Icon name="tasks" size={26} /><p>No tasks match these filters.</p><button type="button" onClick={() => { setQuery(""); setPriority("Priority"); setFilters({ assigned: false, due: false, overdue: false, completed: false }); }}>Clear filters</button></div>}</div>
     </section>
 
@@ -146,6 +192,6 @@ export default function TasksBoard() {
       <section className="task-tip"><span>QUICK TIP</span><p>Complete a task to keep its lead moving through the pipeline.</p><button type="button" onClick={() => { setFilters({ assigned: false, due: false, overdue: false, completed: true }); setTab("All tasks"); }}>View completed tasks <Icon name="arrow" size={13} /></button></section>
     </aside>}</div>
 
-    {formOpen && <div className="pipeline-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}><section className="pipeline-modal" role="dialog" aria-modal="true" aria-labelledby="new-task-title"><header><div><h2 id="new-task-title">Add a task</h2><p>Give your next action an owner and due date.</p></div><button type="button" aria-label="Close" onClick={() => setFormOpen(false)}><Icon name="close" size={18} /></button></header><form onSubmit={addTask}><label>Task title<input required autoFocus value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="What needs to be done?" /></label><label>Lead or client<select required value={draft.clientId} onChange={(event) => setDraft({ ...draft, clientId: event.target.value })}><option value="">Choose a lead or client</option><optgroup label="Leads">{accounts.filter((record) => record.recordType !== "client" && record.stage !== "Won").map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</optgroup><optgroup label="Clients">{accounts.filter((record) => record.recordType === "client" || record.stage === "Won").map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</optgroup></select></label><label>Details<input value={draft.detail} onChange={(event) => setDraft({ ...draft, detail: event.target.value })} placeholder="Add a short note" /></label><div className="pipeline-modal-fields"><label>Due date<input type="date" required value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} /></label><label>Time<input type="time" required value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} /></label></div><div className="pipeline-modal-fields"><label>Priority<select value={draft.priority} onChange={(event) => setDraft({ ...draft, priority: event.target.value })}><option>Urgent</option><option>High</option><option>Medium</option><option>Low</option></select></label><label>Assign to<select value={draft.owner} onChange={(event) => setDraft({ ...draft, owner: event.target.value })}>{assignOptions.map((assignee) => <option key={assignee.value} value={assignee.value}>{assignee.label}</option>)}</select></label></div><footer><button type="button" onClick={() => setFormOpen(false)}>Cancel</button><button className="pipeline-add" type="submit"><Icon name="plus" size={15} />Add task</button></footer></form></section></div>}
+    {formOpen && <div className="pipeline-modal-backdrop" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget) setFormOpen(false); }}><section className="pipeline-modal" role="dialog" aria-modal="true" aria-labelledby="new-task-title"><header><div><h2 id="new-task-title">{editingId ? "Edit task" : "Add a task"}</h2><p>{editingId ? "Update the details of this task." : "Give your next action an owner and due date."}</p></div><button type="button" aria-label="Close" onClick={() => setFormOpen(false)}><Icon name="close" size={18} /></button></header><form onSubmit={addTask}><label>Task title<input required autoFocus value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} placeholder="What needs to be done?" /></label><label>Lead or client<select required value={draft.clientId} onChange={(event) => setDraft({ ...draft, clientId: event.target.value })}><option value="">Choose a lead or client</option><optgroup label="Leads">{accounts.filter((record) => record.recordType !== "client" && record.stage !== "Won").map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</optgroup><optgroup label="Clients">{accounts.filter((record) => record.recordType === "client" || record.stage === "Won").map((record) => <option key={record.id} value={record.id}>{record.name}</option>)}</optgroup></select></label><label>Details<input value={draft.detail} onChange={(event) => setDraft({ ...draft, detail: event.target.value })} placeholder="Add a short note" /></label><div className="pipeline-modal-fields"><label>Due date<input type="date" required value={draft.date} onChange={(event) => setDraft({ ...draft, date: event.target.value })} /></label><label>Time<input type="time" required value={draft.time} onChange={(event) => setDraft({ ...draft, time: event.target.value })} /></label></div><div className="pipeline-modal-fields"><label>Priority<select value={draft.priority} onChange={(event) => setDraft({ ...draft, priority: event.target.value })}><option>Urgent</option><option>High</option><option>Medium</option><option>Low</option></select></label><label>Assign to<select value={draft.owner} onChange={(event) => setDraft({ ...draft, owner: event.target.value })}>{assignOptions.map((assignee) => <option key={assignee.value} value={assignee.value}>{assignee.label}</option>)}</select></label></div><footer><button type="button" onClick={() => setFormOpen(false)}>Cancel</button><button className="pipeline-add" type="submit"><Icon name={editingId ? "check" : "plus"} size={15} />{editingId ? "Save changes" : "Add task"}</button></footer></form></section></div>}
   </div>;
 }

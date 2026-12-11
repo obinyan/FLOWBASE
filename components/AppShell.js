@@ -7,6 +7,7 @@ import Header from "./Header";
 import Logo from "./Logo";
 import Icon from "./Icons";
 import AddLeadModal from "./AddLeadModal";
+import { ConfirmHost } from "./ConfirmDialog";
 import GlobalSearchResults from "./GlobalSearchResults";
 import { startSync } from "@/lib/sync";
 import { signOutAndClear } from "@/lib/session";
@@ -93,6 +94,7 @@ export default function AppShell({ children }) {
         </nav>
         {moreOpen && <><button className="bottom-nav-scrim" aria-label="Close more menu" onClick={() => setMoreOpen(false)} /><div className="bottom-more-menu"><Link href="/calendar" onClick={() => setMoreOpen(false)}><Icon name="calendar" size={18}/>Calendar</Link><Link href="/report" onClick={() => setMoreOpen(false)}><Icon name="report" size={18}/>Reports</Link><Link href="/team" onClick={() => setMoreOpen(false)}><Icon name="leads" size={18}/>Team</Link><Link href="/settings" onClick={() => setMoreOpen(false)}><Icon name="settings" size={18}/>Settings</Link><Link href="/inbox" onClick={() => setMoreOpen(false)}><Icon name="mail" size={18}/>Inbox</Link><button type="button" onClick={() => { setMoreOpen(false); setOpen(true); }}><Icon name="filter" size={18}/>Quick filters</button><button type="button" onClick={() => { setMoreOpen(false); window.dispatchEvent(new Event("flowbase:open-add-lead")); }}><Icon name="plus" size={18}/>Add lead</button><button type="button" onClick={signOutAndClear}><Icon name="lock" size={18}/>Log out</button></div></>}
         <AddLeadModal />
+        <ConfirmHost />
       </div>
     </div>
   );

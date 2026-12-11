@@ -7,6 +7,7 @@ import { clearLocalData } from "@/lib/session";
 import { saveProfileFromSettings } from "@/lib/profile";
 import { removeProfilePhoto, updateWorkspaceSettings, uploadProfilePhoto } from "@/lib/backendSync";
 import { CURRENCIES } from "@/lib/currency";
+import { confirmAction } from "@/components/ConfirmDialog";
 import Icon from "@/components/Icons";
 
 const SECTIONS = [
@@ -174,7 +175,7 @@ export default function SettingsPage() {
     if (error) { setNotice(error.message); return; }
     setPasswordOpen(false); setPasswordDraft(""); setNotice("Your password has been updated.");
   };
-  const clearDeviceData = () => { if (!window.confirm("Clear Flowbase data cached in this browser? Your Supabase account and server records will remain.")) return; clearLocalData(); window.location.reload(); };
+  const clearDeviceData = async () => { if (!(await confirmAction({ title: "Clear data on this device?", message: "Flowbase data cached in this browser will be cleared. Your account and the records saved online stay as they are.", confirmLabel: "Clear device data" }))) return; clearLocalData(); window.location.reload(); };
   const goToSection = (id) => { setActive(id); window.setTimeout(() => { const target = document.getElementById(id); target?.scrollIntoView({ behavior: "smooth", block: "start" }); if (id === "workspace") document.getElementById("workspace-name-field")?.focus({ preventScroll: true }); }, 0); };
   const uploadPhoto = async (event) => {
     const file = event.target.files?.[0];

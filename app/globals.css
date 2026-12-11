@@ -1840,6 +1840,11 @@ html[data-theme="light"] .panel,html[data-theme="light"] .workspace-panel,html[d
   .dash-agenda::before { left: 73px; }
 }
 
+/* Today's agenda when empty: the message uses the full width (it was squeezed into the 140px timeline column). */
+.timeline.is-empty::before { display: none; }
+.timeline li.dashboard-empty { display: flex; }
+.dashboard-empty > div { flex: 1; min-width: 0; }
+
 /* Fix 5 — calendar day list: the time used to sit under the coloured dot. Time now sits above the title. */
 .calendar-agenda-event { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; column-gap: 10px; row-gap: 4px; min-height: 0; padding: 14px 0 14px 40px; }
 .calendar-agenda-event > time { position: static; transform: none; grid-column: 1; grid-row: 1; font-size: 12px; line-height: 1.2; color: #bbb5d9; }
@@ -1975,3 +1980,68 @@ body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
   .signin-card { min-height: 0; padding-bottom: 130px; }
   .signin-form { margin: 36px 0 0; }
 }
+
+/* ===== Edit & confirm pop-ups (Dec 11) ===== */
+/* Every pop-up stays inside the screen and scrolls inside itself. */
+.pipeline-modal:not(.add-lead-modal) { max-height: calc(100vh - 36px); max-height: calc(100dvh - 36px); overflow-y: auto; overscroll-behavior: contain; }
+.lead-details-modal { display: flex; flex-direction: column; overflow: hidden !important; }
+.lead-details-modal > header, .lead-details-modal > footer { flex: none; }
+.lead-details-body { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-right: 2px; }
+.lead-details-modal .lead-detail-grid { max-height: none; overflow: visible; }
+.lead-details-modal footer { flex-wrap: wrap; }
+.lead-details-modal footer > button { display: inline-flex; align-items: center; gap: 6px; }
+.lead-details-modal footer > button:nth-child(2) { padding: 0 14px; border: 1px solid rgba(190,176,255,.3); border-radius: 20px; background: rgba(255,255,255,.06); }
+.lead-detail-grid p.lead-detail-sub { margin-top: 4px; color: #c9b8ff; }
+.lead-detail-notice { margin-top: 10px; padding: 9px 11px; border: 1px solid rgba(190,176,255,.25); border-radius: 9px; background: rgba(129,107,224,.14); }
+
+.confirm-backdrop { z-index: 130; }
+.confirm-modal { width: min(100%, 400px); text-align: left; }
+.confirm-icon { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 12px; border-radius: 11px; background: rgba(129,107,224,.22); color: #cfc4ff; }
+.confirm-modal.is-danger .confirm-icon { background: rgba(255,92,122,.15); color: #ff8fa6; }
+.confirm-modal h2 { font-size: 17px; }
+.confirm-modal p { line-height: 1.55; }
+.confirm-modal footer { margin-top: 18px; }
+.confirm-modal footer > button { border-radius: 20px; padding: 0 16px; font-weight: 600; }
+.confirm-danger { border: 0; background: #e2486b; color: #fff; cursor: pointer; }
+.confirm-danger:hover { background: #ef5a7c; }
+
+/* Small inline edit buttons and forms in lists */
+.row-edit-actions { display: inline-flex; flex-wrap: wrap; gap: 6px; }
+.row-edit-actions button, .inline-edit-form button { min-height: 30px; padding: 0 11px; border: 1px solid rgba(190,176,255,.28); border-radius: 16px; background: rgba(255,255,255,.05); color: #e9e4ff; font-size: 11px; cursor: pointer; }
+.row-edit-actions button:hover, .inline-edit-form button:hover { background: rgba(177,159,255,.16); }
+.row-edit-actions button.danger { border-color: rgba(255,120,150,.35); color: #ffb3c3; }
+.inline-edit-form { display: grid; gap: 8px; width: 100%; margin-top: 6px; }
+.inline-edit-form .inline-edit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px; }
+.inline-edit-form input, .inline-edit-form select, .inline-edit-form textarea { box-sizing: border-box; width: 100%; min-height: 36px; padding: 8px 10px; border: 1px solid rgba(193,180,255,.3); border-radius: 9px; outline: 0; background: rgba(12,8,58,.45); color: #fff; font: inherit; }
+.inline-edit-form textarea { min-height: 70px; resize: vertical; }
+.inline-edit-form .inline-edit-buttons { display: flex; justify-content: flex-end; gap: 6px; }
+.inline-edit-form .inline-edit-buttons button[type=submit] { border-color: transparent; background: #7c63f2; color: #fff; }
+.access-banner { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 12px; padding: 10px 12px; border: 1px solid rgba(190,176,255,.25); border-radius: 11px; background: rgba(129,107,224,.12); color: #ddd6fb; }
+.access-banner button { margin-left: auto; min-height: 30px; padding: 0 12px; border: 1px solid rgba(190,176,255,.3); border-radius: 16px; background: rgba(255,255,255,.06); color: #fff; cursor: pointer; }
+.payments-row.inline-edit-form, .workspace-activity-row.inline-edit-form { display: grid; grid-template-columns: 1fr; align-items: stretch; gap: 8px; padding: 12px 10px; }
+.inline-edit-form label { display: flex; flex-direction: column; gap: 5px; color: #d9d3f2; font-size: 11px; font-weight: 600; }
+.payments-row > span:last-child .row-edit-actions { flex-direction: row; margin-top: 2px; }
+.client-payments-title { margin-top: 18px; }
+.client-payments-table { overflow: visible; }
+.client-payments-table .payments-row { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.client-payments-table .payments-row > b { flex: 1 1 100%; }
+.client-payments-table .payments-row > span:last-child { flex: 1 1 100%; flex-direction: row; flex-wrap: wrap; align-items: center; }
+.client-payments-table .payments-row > span:last-child .row-edit-actions { margin-left: auto; }
+.client-head-actions { align-items: center; }
+.client-head-actions button { display: inline-flex; align-items: center; gap: 5px; }
+.workspace-activity-row .row-edit-actions { align-self: center; }
+.workspace-toast { position: fixed; z-index: 120; right: 22px; bottom: 22px; max-width: min(420px, calc(100vw - 44px)); margin: 0; align-items: center; background: #2d2380; box-shadow: 0 16px 40px rgba(0,0,0,.35); font-size: 12px; }
+@media (max-width: 760px) { .workspace-toast { right: 12px; left: 12px; bottom: 84px; max-width: none; } }
+.calendar-agenda-event .agenda-event-actions { grid-column: 1 / -1; grid-row: 3; margin-top: 4px; }
+.row-edit-actions a { display: inline-flex; align-items: center; min-height: 30px; padding: 0 11px; border: 1px solid rgba(190,176,255,.28); border-radius: 16px; background: rgba(255,255,255,.05); color: #e9e4ff; font-size: 11px; }
+.pipeline-popover button.danger { color: #ffb3c3; }
+.pipeline-popover .card-edit { border-bottom: 1px solid rgba(190,176,255,.18); border-radius: 6px 6px 0 0; margin-bottom: 4px; }
+.team-edit-access { margin: 2px 0 6px; padding: 11px 12px; border: 1px solid rgba(190,176,255,.22); border-radius: 11px; background: rgba(255,255,255,.04); }
+.team-edit-access p { margin: 0; line-height: 1.5; }
+.pipeline-modal .team-edit-toggle { display: flex; flex-direction: row; align-items: flex-start; gap: 10px; margin: 0; cursor: pointer; }
+.pipeline-modal .team-edit-toggle input { width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; flex: none; accent-color: #7c63f2; }
+.team-edit-toggle span { display: flex; flex-direction: column; gap: 4px; }
+.team-edit-toggle small { color: #bdb5dc; font-weight: 400; line-height: 1.45; }
+/* Menus: sit above neighbouring rows, and open upwards when there is no room below. */
+.task-row:has(.pipeline-popover), .pipeline-lead-card:has(.pipeline-popover), .team-table tr:has(.pipeline-popover) { position: relative; z-index: 40; }
+.pipeline-popover.open-up { top: auto; bottom: calc(100% + 5px); }
