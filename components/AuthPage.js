@@ -18,6 +18,12 @@ function Eye({ hidden }) {
   return <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12s3.2-6 9.5-6 9.5 6 9.5 6-3.2 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.7"/>{hidden && <path d="m4 4 16 16"/>}</svg>;
 }
 
+// The business name becomes the name of the new workspace (used by lib/workspace.js).
+function rememberBusiness(value) {
+  const name = String(value || "").trim().slice(0, 80);
+  try { if (name) window.localStorage.setItem("fbsite:business", name); } catch {}
+}
+
 function DemoMark() {
   return <svg className="auth-demo-mark" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>;
 }
@@ -39,7 +45,7 @@ function AuthForm({ mode }) {
     const params = new URLSearchParams(window.location.search);
     const form = formRef.current;
     if (!form) return;
-    for (const key of ["email", "name"]) {
+    for (const key of ["email", "name", "business"]) {
       const value = params.get(key);
       if (value && form.elements[key] && !form.elements[key].value) form.elements[key].value = value.slice(0, 120);
     }
@@ -57,6 +63,7 @@ function AuthForm({ mode }) {
     const supabase = createClient();
     try {
       if (isSignup) {
+        rememberBusiness(form.get("business"));
         const [firstName, ...rest] = String(form.get("name") || "").trim().split(/\s+/);
         const { data, error: signUpError } = await supabase.auth.signUp({
           email, password,
@@ -84,6 +91,7 @@ function AuthForm({ mode }) {
 
   async function continueWithGoogle() {
     setError("");
+    if (formRef.current?.elements?.business) rememberBusiness(formRef.current.elements.business.value);
     const supabase = createClient();
     const { error: oauthError } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -111,6 +119,7 @@ function AuthForm({ mode }) {
           <div className="auth-or"><span />or<span /></div>
           <label className="signup-field">Full name<input type="text" name="name" placeholder="Your name" autoComplete="name" /></label>
           <label className="signup-field">Work email<input type="email" name="email" placeholder="you@company.com" autoComplete="email" /></label>
+          <label className="signup-field">Business name<input type="text" name="business" placeholder="Your business" autoComplete="organization" /></label>
           <label className="signup-field">Password<span className="password-input"><input type={showPassword ? "text" : "password"} name="password" placeholder="Create a password" autoComplete="new-password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}><Eye hidden={!showPassword} /></button></span></label>
           <small className="password-hint">Must be at least 8 characters</small>
           {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}<button className="signup-submit" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
@@ -132,7 +141,7 @@ function AuthForm({ mode }) {
             <label>Email<input type="email" name="email" autoComplete="email" /></label>
             <label>Password<span className="password-input"><input type={showPassword ? "text" : "password"} name="password" autoComplete="current-password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}><Eye hidden={!showPassword} /></button></span></label>
           </div>
-          <div className="signin-options"><label><input type="checkbox" name="remember" />Remember me</label><button type="button" onClick={() => window.alert("Password recovery will be available in a future version.")}>Forgot?</button></div>
+          <div className="signin-options"><label><input type="checkbox" name="remember" />Remember me</label><Link href="/forgot-password">Forgot password?</Link></div>
           <div className="auth-or"><span />or<span /></div>
           <button className="google-button" type="button" onClick={continueWithGoogle}><GoogleMark /><span>Continue with Google</span></button>
           <a className="google-button auth-demo-button" href="/demo"><DemoMark /><span>Try the live demo</span></a>

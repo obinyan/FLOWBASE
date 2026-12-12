@@ -56,7 +56,7 @@ export default function AppShell({ children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (["/", "/login", "/signup", "/demo"].includes(pathname)) {
+  if (["/", "/login", "/signup", "/demo", "/forgot-password", "/reset-password"].includes(pathname)) {
     return <>{children}</>;
   }
 

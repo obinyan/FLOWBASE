@@ -43,9 +43,8 @@ export default function TeamBoard() {
 
   const activeCount = members.filter((member) => member.status === "Active").length;
   const invitationCount = members.filter((member) => member.status === "Invited").length;
-  const totalLeads = members.reduce((sum, member) => sum + Number(member.leads || 0), 0);
   // Header counts use the same rules as the Leads and Tasks pages so the numbers match across pages.
-  const [pageCounts, setPageCounts] = useState({ openLeads: 0, tasksThisWeek: 0 });
+  const [pageCounts, setPageCounts] = useState({ openLeads: 0, tasksThisWeek: 0, openLeadOwners: [] });
   useEffect(() => {
     const refresh = () => {
       const today = localDateKey();
@@ -53,6 +52,7 @@ export default function TeamBoard() {
       const weekEnd = localDateKey(end);
       setPageCounts({
         openLeads: readLeads().filter((lead) => !lead.archived && lead.recordType !== "client").length,
+        openLeadOwners: readLeads().filter((lead) => !lead.archived && lead.recordType !== "client").map((lead) => String(lead.owner || "").trim()),
         tasksThisWeek: readTasks().filter((task) => !task.completed && task.due && task.due <= weekEnd && task.due >= today).length,
       });
     };
@@ -72,7 +72,14 @@ export default function TeamBoard() {
   }), [members, query, role, status, quickFilter]);
   const selectedAll = visibleMembers.length > 0 && visibleMembers.every((member) => selected.includes(member.id));
   const workload = members.filter((member) => member.leads > 0).sort((a, b) => b.leads - a.leads).slice(0, 5);
-  const capacity = Math.min(100, Math.round((totalLeads / 222) * 100));
+  // Lead coverage: how many open leads are owned by someone who is an active member right now
+  // ("You", or a teammate whose account is active). Leads left with a removed or suspended
+  // member, or with no owner, count as needing a new owner.
+  // Lead owners are stored by first name (e.g. "Chinedu"), so match full and first names.
+  const activeNames = new Set(["You", ...members.filter((member) => member.status === "Active" && !member.invitation).flatMap((member) => [member.name, String(member.name || "").split(/\s+/)[0]])]);
+  const coveredLeads = pageCounts.openLeadOwners.filter((owner) => activeNames.has(owner)).length;
+  const uncoveredLeads = pageCounts.openLeadOwners.length - coveredLeads;
+  const capacity = pageCounts.openLeadOwners.length ? Math.round((coveredLeads / pageCounts.openLeadOwners.length) * 100) : 0;
 
   const resetFilters = () => { setQuery(""); setRole("All roles"); setStatus("All status"); setQuickFilter("All members"); };
   const updateMember = async (id, patch) => {
@@ -146,7 +153,7 @@ export default function TeamBoard() {
       <button type="button" className="team-invite-strip" onClick={openInvite}><Icon name="plus" size={13} />Invite a teammate</button>
     </section>
 
-    <aside className="team-activity-panel"><header><h2>Team activity</h2><p>Lead ownership and task load</p></header><section className="team-capacity-card"><span>TEAM CAPACITY</span><b>{capacity}% assigned</b><small>{totalLeads} leads shared across {activeCount} active members</small><i><span style={{ width: `${capacity}%` }} /></i></section>
+    <aside className="team-activity-panel"><header><h2>Team activity</h2><p>Lead ownership and task load</p></header><section className="team-capacity-card"><span>LEAD COVERAGE</span><b>{pageCounts.openLeadOwners.length ? `${capacity}% covered` : "No open leads"}</b><small>{pageCounts.openLeadOwners.length ? `${coveredLeads} of ${pageCounts.openLeadOwners.length} open leads have an active owner${uncoveredLeads ? ` · ${uncoveredLeads} ${uncoveredLeads === 1 ? "needs" : "need"} a new owner` : ""}` : "Add leads to see how they are shared across the team."}</small><i><span style={{ width: `${capacity}%` }} /></i></section>
       <section className="team-ownership"><span>LEAD OWNERSHIP</span>{workload.map((member, index) => <div className="team-owner-bar" key={member.id}><p><span>{member.name.split(" ")[0]}</span><b>{member.leads}</b></p><i><span className={`owner-fill fill-${index}`} style={{ width: `${Math.max(8, member.leads / Math.max(...workload.map((person) => person.leads)) * 100)}%` }} /></i></div>)}</section>
       <section className="team-recent"><span>RECENT ACTIVITY</span><p className="team-recent-empty">No recent team activity yet. Updates will appear here as your team gets started.</p></section>
       <button type="button" className="team-activity-link" onClick={() => setModal({ type: "activity" })}>View team activity <Icon name="arrow" size={13} /></button>

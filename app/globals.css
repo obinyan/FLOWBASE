@@ -2071,3 +2071,29 @@ body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .demo-start-spinner { animation: none; } }
 /* Sign-up: the current step card is light, so its label must be dark to be readable. */
 .signup-steps li.current b:not(#fb-num) { color: #1a1450; }
+
+/* Password recovery (forgot / reset) */
+.signin-options a { color: #e5e2f5; text-decoration: underline; text-underline-offset: 3px; min-height: 32px; display: inline-flex; align-items: center; }
+.recover-card { justify-content: flex-start; }
+.recover-body { display: flex; flex-direction: column; gap: 16px; max-width: 420px; margin-top: 40px; }
+.recover-body h1 { margin: 0 0 4px; font-size: clamp(34px, 3.6vw, 44px); line-height: 1.05; font-weight: 400; }
+.recover-copy { margin: 0; line-height: 1.55; color: #e5e2f5; }
+.recover-field { display: flex; flex-direction: column; gap: 10px; font-size: 13px; font-weight: 600; }
+.recover-field input { width: 100%; height: 34px; border: 0; border-bottom: 1px solid rgba(255,255,255,.45); background: transparent; outline: 0; color: #fff; font-size: 16px; }
+.recover-field input:focus { border-color: #fff; }
+.recover-show { display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.recover-show input { accent-color: var(--auth-lilac); }
+.recover-submit { display: inline-flex; align-items: center; justify-content: center; align-self: flex-start; min-height: 46px; padding: 0 24px; border-radius: 24px; background: #8999df !important; color: #10103d !important; font-weight: 600 !important; cursor: pointer; text-decoration: none; }
+.recover-submit:hover { filter: brightness(1.08); }
+.recover-submit:disabled { opacity: .7; cursor: default; }
+.recover-link { padding: 0; border: 0; background: none; color: #fff; text-decoration: underline; cursor: pointer; }
+
+/* Inbox on laptop screens: two columns (list + conversation); notifications move below. */
+@media (max-width: 1500px) {
+  .inbox-columns { grid-template-columns: minmax(260px, .85fr) minmax(360px, 1.15fr); }
+  .inbox-notification-panel { grid-column: 1 / -1; }
+  .inbox-notifications { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; }
+}
+@media (max-width: 850px) { .inbox-columns { grid-template-columns: minmax(0, 1fr); } }
+/* Linked lead box: "Open lead" sits under the name instead of on top of it. */
+.inbox-linked-lead span { position: static; transform: none; margin-top: 2px; }

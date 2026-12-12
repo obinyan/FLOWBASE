@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-// Supabase sends people here after Google sign-in and after clicking the email-confirmation link.
+// Supabase sends people here after Google sign-in, after clicking the email-confirmation link,
+// and from the "reset your password" email (next=/reset-password).
 export async function GET(request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -13,5 +14,6 @@ export async function GET(request) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error) return NextResponse.redirect(`${origin}${safeNext}`);
   }
+  if (safeNext.startsWith("/reset-password")) return NextResponse.redirect(`${origin}/forgot-password?expired=1`);
   return NextResponse.redirect(`${origin}/login?error=auth`);
 }
