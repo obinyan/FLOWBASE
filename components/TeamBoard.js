@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "@/components/Icons";
-import { readLeads } from "@/lib/leads";
+import { readLeads, isLeadRecord } from "@/lib/leads";
 import { localDateKey, readTasks } from "@/lib/tasks";
 import { changeMemberStatus, createWorkspaceInvitation, deleteWorkspaceInvitation, getTeamData, removeWorkspaceMember, saveTeamRole, setMemberEditAccess } from "@/lib/backendSync";
 import { confirmAction } from "@/components/ConfirmDialog";
@@ -51,8 +51,8 @@ export default function TeamBoard() {
       const end = new Date(); end.setDate(end.getDate() + 6);
       const weekEnd = localDateKey(end);
       setPageCounts({
-        openLeads: readLeads().filter((lead) => !lead.archived && lead.recordType !== "client").length,
-        openLeadOwners: readLeads().filter((lead) => !lead.archived && lead.recordType !== "client").map((lead) => String(lead.owner || "").trim()),
+        openLeads: readLeads().filter((lead) => !lead.archived && isLeadRecord(lead)).length,
+        openLeadOwners: readLeads().filter((lead) => !lead.archived && isLeadRecord(lead)).map((lead) => String(lead.owner || "").trim()),
         tasksThisWeek: readTasks().filter((task) => !task.completed && task.due && task.due <= weekEnd && task.due >= today).length,
       });
     };

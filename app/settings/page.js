@@ -77,7 +77,7 @@ export default function SettingsPage() {
     }).catch(() => {});
     const params = new URLSearchParams(window.location.search);
     if (params.has("integration_error")) setNotice(params.get("integration_error"));
-    if (params.has("connected")) setNotice(`${params.get("connected")} calendar connected.`);
+    if (params.has("connected")) { const name = { google: "Google", microsoft: "Outlook" }[params.get("connected")] || "Your"; setNotice(`${name} calendar connected.`); }
     createClient().auth.mfa.listFactors().then(({ data }) => {
       setForm((current) => ({ ...current, twoFactor: (data?.totp || []).some((factor) => factor.status === "verified") }));
     }).catch(() => {});

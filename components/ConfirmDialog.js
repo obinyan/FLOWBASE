@@ -22,6 +22,15 @@ export function confirmAction(options = {}) {
   });
 }
 
+/**
+ * Ask the user to pick one of several answers.
+ *   const kind = await chooseAction({ title, message, choices: [{ value: "client", label: "Client" }, ...] });
+ * Resolves the chosen value, or false when cancelled.
+ */
+export function chooseAction(options = {}) {
+  return confirmAction({ tone: "neutral", ...options, choices: options.choices || [] });
+}
+
 export function ConfirmHost() {
   const [request, setRequest] = useState(null);
   const confirmRef = useRef(null);
@@ -67,10 +76,13 @@ export function ConfirmHost() {
       <div className="confirm-icon"><Icon name={danger ? "trash" : "check"} size={18} /></div>
       <h2 id="confirm-title">{request.title || "Are you sure?"}</h2>
       {request.message && <p id="confirm-message">{request.message}</p>}
-      <footer>
+      {request.choices?.length ? <footer className="confirm-choices">
+        <button type="button" onClick={() => finish(false)}>{request.cancelLabel || "Cancel"}</button>
+        {request.choices.map((choice, index) => <button type="button" key={choice.value} ref={index === 0 ? confirmRef : undefined} className="pipeline-add" onClick={() => finish(choice.value)}>{choice.label}</button>)}
+      </footer> : <footer>
         <button type="button" onClick={() => finish(false)}>{request.cancelLabel || "Cancel"}</button>
         <button type="button" ref={confirmRef} className={danger ? "confirm-danger" : "pipeline-add"} onClick={() => finish(true)}>{request.confirmLabel || "Confirm"}</button>
-      </footer>
+      </footer>}
     </section>
   </div>, document.body);
 }

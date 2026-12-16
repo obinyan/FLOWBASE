@@ -2097,3 +2097,15 @@ body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
 @media (max-width: 850px) { .inbox-columns { grid-template-columns: minmax(0, 1fr); } }
 /* Linked lead box: "Open lead" sits under the name instead of on top of it. */
 .inbox-linked-lead span { position: static; transform: none; margin-top: 2px; }
+
+/* Businesses: owner link, a client's businesses, and the client-or-business choice */
+.client-owner-link { padding:0; border:0; background:none; color:#b9a8ff; font:inherit; font-weight:700; text-align:left; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.client-businesses { margin-top:12px; padding:12px; border:1px solid rgba(157,143,242,.2); border-radius:11px; background:rgba(255,255,255,.03); }
+.client-businesses > header { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px; }
+.client-businesses > header h3 { margin:0; color:#fff; font-size:11px; }
+.client-businesses > header .workspace-action { min-height:28px; padding:0 11px; font-size:9px; }
+.confirm-modal footer.confirm-choices { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+@media (max-width: 520px) {
+  .confirm-modal footer.confirm-choices > button { flex:1 1 100%; }
+  .confirm-modal footer.confirm-choices > button:first-child { order:3; }
+}

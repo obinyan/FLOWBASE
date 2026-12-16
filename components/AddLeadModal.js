@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icons";
-import { ADD_LEAD_EVENT, EDIT_LEAD_EVENT, createLead, readLeads, writeLeads } from "@/lib/leads";
+import { ADD_LEAD_EVENT, EDIT_LEAD_EVENT, createLead, readLeads, writeLeads, kindOf, isClientRecord, KIND_LABEL } from "@/lib/leads";
 import { confirmAction, ModalPortal } from "@/components/ConfirmDialog";
 
-const BLANK = { businessName: "", contactName: "", email: "", phone: "", website: "", source: "Website", sourceDetail: "", instagram: "", tiktok: "", linkedin: "", facebook: "", address: "", industry: "", value: "", stage: "New", owner: "You", followUpDate: "", about: "", notes: "", service: "" };
+const BLANK = { businessName: "", contactName: "", email: "", phone: "", website: "", source: "Website", sourceDetail: "", instagram: "", tiktok: "", linkedin: "", facebook: "", address: "", industry: "", value: "", stage: "New", owner: "You", followUpDate: "", about: "", notes: "", service: "", recordType: undefined, parentId: "" };
 const SOURCES = ["Website", "Instagram", "TikTok", "LinkedIn", "Facebook", "WhatsApp", "Email", "Phone", "Referral", "Event", "Other"];
 
 function Field({ label, value, onChange, placeholder, type = "text", required = false }) {
@@ -33,6 +33,7 @@ export default function AddLeadModal() {
         address: lead.address || "", industry: lead.industry || "",
         value: lead.value ? String(lead.value) : "", stage: lead.stage || "New", owner: lead.owner || "You",
         followUpDate: lead.followUpDate || "", about: lead.about || "", notes: lead.notes || "", service: lead.service || "",
+        recordType: kindOf(lead) === "lead" ? lead.recordType : kindOf(lead), parentId: lead.parentId || "",
       });
       setError("");
       setOpen(true);
@@ -64,15 +65,20 @@ export default function AddLeadModal() {
       contactName: draft.contactName.trim(), contact: draft.contactName.trim() || "New contact",
       initials: name.split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase(),
       value: Number(draft.value) || 0,
+      parentId: draft.recordType === "business" ? draft.parentId : "",
       followUp: draft.followUpDate ? new Date(`${draft.followUpDate}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : "Not scheduled",
       updatedAt: new Date().toISOString(),
     };
-    writeLeads(readLeads().map((lead) => String(lead.id) === String(editing.id) ? updated : lead));
+    // A client that is no longer a client stops owning businesses.
+    const releases = kindOf(editing) === "client" && kindOf(updated) !== "client";
+    writeLeads(readLeads().map((lead) => String(lead.id) === String(editing.id) ? updated : releases && String(lead.parentId) === String(editing.id) ? { ...lead, parentId: "" } : lead));
     window.dispatchEvent(new CustomEvent("flowbase:lead-edited", { detail: updated }));
     setOpen(false);
   };
-  const isClient = editing?.recordType === "client";
-  const noun = isClient ? "client" : "lead";
+  const kind = editing ? (kindOf({ ...editing, recordType: draft.recordType }) ) : "lead";
+  const isClient = kind !== "lead";
+  const noun = kind;
+  const ownerChoices = kind === "business" ? readLeads().filter((item) => !item.archived && isClientRecord(item) && String(item.id) !== String(editing?.id)) : [];
 
   if (!open) return null;
   return <ModalPortal><div className="pipeline-modal-backdrop add-lead-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && setOpen(false)}>
@@ -83,7 +89,7 @@ export default function AddLeadModal() {
           <div className="add-lead-group"><div className="add-lead-fields two"><Field label="Business / customer name" value={draft.businessName} onChange={(e) => change("businessName", e.target.value)} placeholder="e.g. The Good Store" required /><Field label="Website address" value={draft.website} onChange={(e) => change("website", e.target.value)} placeholder="https://example.com" type="url" /><label>Industry<input value={draft.industry} onChange={(e) => change("industry", e.target.value)} placeholder="e.g. Retail, Technology" /></label><label>Estimated value<input type="number" min="0" value={draft.value} onChange={(e) => change("value", e.target.value)} placeholder="0" /></label><label className="wide">About the customer<textarea value={draft.about} onChange={(e) => change("about", e.target.value)} placeholder="What should your team know about this customer?" rows="3" /></label></div></div>
           <div className="add-lead-group"><div className="add-lead-fields two"><Field label="Contact name" value={draft.contactName} onChange={(e) => change("contactName", e.target.value)} placeholder="Full name" /><Field label="Email address" value={draft.email} onChange={(e) => change("email", e.target.value)} placeholder="name@company.com" type="email" /><Field label="Phone number" value={draft.phone} onChange={(e) => change("phone", e.target.value)} placeholder="+234 800 000 0000" type="tel" /><label className="wide">Business address<input value={draft.address} onChange={(e) => change("address", e.target.value)} placeholder="Street, city, country" /></label></div></div>
           <div className="add-lead-group"><div className="add-lead-fields two"><Field label="Instagram" value={draft.instagram} onChange={(e) => change("instagram", e.target.value)} placeholder="@username or profile URL" /><Field label="TikTok" value={draft.tiktok} onChange={(e) => change("tiktok", e.target.value)} placeholder="@username or profile URL" /><Field label="LinkedIn" value={draft.linkedin} onChange={(e) => change("linkedin", e.target.value)} placeholder="Profile or company URL" /><Field label="Facebook" value={draft.facebook} onChange={(e) => change("facebook", e.target.value)} placeholder="Profile or page URL" /></div></div>
-          <div className="add-lead-group"><h3>{isClient ? "Client setup" : "Lead setup"}</h3><div className="add-lead-fields two"><label>Source<select value={draft.source} onChange={(e) => change("source", e.target.value)}>{SOURCES.map((source) => <option key={source}>{source}</option>)}</select></label><Field label="Source details" value={draft.sourceDetail} onChange={(e) => change("sourceDetail", e.target.value)} placeholder="Campaign, referral name, etc." />{isClient && <Field label="Service" value={draft.service} onChange={(e) => change("service", e.target.value)} placeholder="e.g. Website redesign" />}<label>Pipeline stage<select value={draft.stage} onChange={(e) => change("stage", e.target.value)}><option>New</option><option>Contacted</option><option>Qualified</option><option>Proposal</option><option>Won</option></select></label><Field label="Follow-up date" value={draft.followUpDate} onChange={(e) => change("followUpDate", e.target.value)} type="date" /><label className="wide">Notes<textarea value={draft.notes} onChange={(e) => change("notes", e.target.value)} placeholder="Add any other useful details" rows="2" /></label></div></div>
+          <div className="add-lead-group"><h3>{`${KIND_LABEL[kind]} setup`}</h3><div className="add-lead-fields two"><label>Source<select value={draft.source} onChange={(e) => change("source", e.target.value)}>{SOURCES.map((source) => <option key={source}>{source}</option>)}</select></label><Field label="Source details" value={draft.sourceDetail} onChange={(e) => change("sourceDetail", e.target.value)} placeholder="Campaign, referral name, etc." />{isClient && <Field label="Service" value={draft.service} onChange={(e) => change("service", e.target.value)} placeholder="e.g. Website redesign" />}{isClient && <label>Record type<select value={draft.recordType} onChange={(e) => change("recordType", e.target.value)}><option value="client">Client (a person you work for)</option><option value="business">Business (a company you work for)</option></select></label>}{kind === "business" && <label>Owned by<select value={draft.parentId} onChange={(e) => change("parentId", e.target.value)}><option value="">Stands alone</option>{ownerChoices.map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}</select></label>}<label>Pipeline stage<select value={draft.stage} onChange={(e) => change("stage", e.target.value)}><option>New</option><option>Contacted</option><option>Qualified</option><option>Proposal</option><option>Won</option></select></label><Field label="Follow-up date" value={draft.followUpDate} onChange={(e) => change("followUpDate", e.target.value)} type="date" /><label className="wide">Notes<textarea value={draft.notes} onChange={(e) => change("notes", e.target.value)} placeholder="Add any other useful details" rows="2" /></label></div></div>
         </div>
         {error && <p className="add-lead-error" role="alert">{error}</p>}
         <footer><button type="button" onClick={() => setOpen(false)}>Cancel</button><button className="pipeline-add" type="submit"><Icon name={editing ? "check" : "plus"} size={15} />{editing ? "Save changes" : "Add lead"}</button></footer>

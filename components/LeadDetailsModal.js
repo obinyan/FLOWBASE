@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icons";
 import { formatCurrency, formatCurrencyTotals, useWorkspaceCurrency } from "@/lib/currency";
-import { openLeadEditor, LEADS_EVENT, readLeads } from "@/lib/leads";
+import { openLeadEditor, LEADS_EVENT, readLeads, kindOf, KIND_LABEL } from "@/lib/leads";
 import { ModalPortal } from "@/components/ConfirmDialog";
 import { askForEditAccess, useAccess } from "@/components/EditAccess";
 
@@ -40,8 +40,10 @@ export default function LeadDetailsModal({ lead: initialLead, onClose, onHistory
   }, [initialLead, onClose]);
 
   if (!lead) return null;
-  const isClient = lead.recordType === "client";
-  const noun = isClient ? "client" : "lead";
+  const kind = kindOf(lead);
+  const isClient = kind !== "lead";
+  const noun = kind;
+  const owner = kind === "business" && lead.parentId ? readLeads().find((item) => String(item.id) === String(lead.parentId)) : null;
   const paid = payments.filter((item) => item.status === "Paid");
   const expected = payments.filter((item) => item.status !== "Paid");
   const profileLinks = [
@@ -55,14 +57,15 @@ export default function LeadDetailsModal({ lead: initialLead, onClose, onHistory
 
   return <ModalPortal><div className="pipeline-modal-backdrop lead-details-backdrop" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
     <section className="pipeline-modal lead-details-modal" role="dialog" aria-modal="true" aria-labelledby="lead-details-title">
-      <header><div><h2 id="lead-details-title">{isClient ? "Client details" : "Lead details"}</h2><p>Customer information and current pipeline status.</p></div><button type="button" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button></header>
+      <header><div><h2 id="lead-details-title">{`${KIND_LABEL[kind]} details`}</h2><p>Customer information and current pipeline status.</p></div><button type="button" aria-label="Close" onClick={onClose}><Icon name="close" size={18} /></button></header>
       <div className="lead-details-body">
-        <div className="lead-detail-identity"><span className="pipeline-avatar">{lead.initials || "?"}</span><div><h3>{lead.name}</h3><p>{lead.contact && lead.contact !== "New contact" ? lead.contact : "Contact not provided"}{lead.industry ? ` · ${lead.industry}` : ""}</p></div><span className="lead-detail-stage">{isClient ? "Client" : lead.stage || "New"}</span></div>
+        <div className="lead-detail-identity"><span className="pipeline-avatar">{lead.initials || "?"}</span><div><h3>{lead.name}</h3><p>{lead.contact && lead.contact !== "New contact" ? lead.contact : "Contact not provided"}{lead.industry ? ` · ${lead.industry}` : ""}</p></div><span className="lead-detail-stage">{isClient ? KIND_LABEL[kind] : lead.stage || "New"}</span></div>
         <div className="lead-detail-grid">
           <div><small>EMAIL</small><b>{lead.email || "Not provided"}</b></div><div><small>PHONE</small><b>{lead.phone || "Not provided"}</b></div>
           <div><small>ESTIMATED VALUE</small><b>{lead.value ? formatCurrency(lead.value, workspaceCurrency) : "Not set"}</b></div>
           <div><small>PAID SO FAR</small><b>{paid.length ? formatCurrencyTotals(paid, workspaceCurrency) : formatCurrency(0, workspaceCurrency)}</b>{expected.length > 0 && <p className="lead-detail-sub">{formatCurrencyTotals(expected, workspaceCurrency)} still expected</p>}</div>
           {isClient && lead.service && <div><small>SERVICE</small><b>{lead.service}</b></div>}
+          {kind === "business" && <div><small>OWNED BY</small><b>{owner ? owner.name : "Stands alone"}</b></div>}
           <div><small>SOURCE</small><b>{lead.source || "Other"}{lead.sourceDetail ? ` · ${lead.sourceDetail}` : ""}</b></div>
           <div><small>OWNER</small><b>{lead.owner || "You"}</b></div><div><small>NEXT FOLLOW-UP</small><b>{lead.followUp || "Not scheduled"}</b></div>
           {lead.address && <div className="wide"><small>ADDRESS</small><b>{lead.address}</b></div>}

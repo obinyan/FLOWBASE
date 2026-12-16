@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icons";
 import LeadDetailsModal from "@/components/LeadDetailsModal";
-import { ADD_LEAD_EVENT, LEADS_EVENT, openLeadEditor, readLeads, writeLeads } from "@/lib/leads";
+import { ADD_LEAD_EVENT, LEADS_EVENT, openLeadEditor, readLeads, writeLeads, askWonAs } from "@/lib/leads";
 import { confirmAction } from "@/components/ConfirmDialog";
 import { askForEditAccess, useAccess } from "@/components/EditAccess";
 import { formatCurrency, useWorkspaceCurrency } from "@/lib/currency";
@@ -50,8 +50,9 @@ export default function PipelineBoard() {
     setMenuLead(null);
     if (!canEdit) { const message = await askForEditAccess("this lead"); if (message) setAccessNotice(message); setLeads(readLeads()); return; }
     const target = leads.find((lead) => lead.id === leadId);
-    if (stage === "Won" && target?.stage !== "Won" && !(await confirmAction({ title: `Mark ${target?.name || "this lead"} as Won?`, message: "Won leads become clients and move to Workspace → Clients.", confirmLabel: "Mark as Won", tone: "neutral" }))) { setLeads(readLeads()); return; }
-    const updated = readLeads().map((lead) => lead.id === leadId ? { ...lead, stage, ...(stage === "Won" ? { recordType: "client" } : {}) } : lead); setLeads(updated); writeLeads(updated); setMenuLead(null); };
+    let wonAs = null;
+    if (stage === "Won" && target?.stage !== "Won") { wonAs = await askWonAs(target); if (!wonAs) { setLeads(readLeads()); return; } }
+    const updated = readLeads().map((lead) => lead.id === leadId ? { ...lead, stage, ...(wonAs ? { recordType: wonAs } : {}) } : lead); setLeads(updated); writeLeads(updated); setMenuLead(null); };
 
   return <div className="pipeline-page">
     {accessNotice && <p className="workspace-notice workspace-toast" role="status">{accessNotice}<button type="button" onClick={() => setAccessNotice("")}>Dismiss</button></p>}

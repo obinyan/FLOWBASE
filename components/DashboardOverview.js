@@ -3,13 +3,14 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icons";
-import { LEADS_EVENT, readLeads } from "@/lib/leads";
+import { LEADS_EVENT, readLeads, isLeadRecord, isBusinessRecord } from "@/lib/leads";
 import { localDateKey, readTasks, TASKS_EVENT } from "@/lib/tasks";
 import { formatCurrencyTotals, useWorkspaceCurrency } from "@/lib/currency";
 
 const PAYMENT_KEY = "flowbase:payments:v1";
 const ACTIVITY_KEY = "flowbase:client-activity:v1";
-const isClient = (record) => record.recordType === "client" || record.stage === "Won";
+// Clients and businesses are both accounts you serve.
+const isClient = (record) => !isLeadRecord(record);
 
 function readArray(key) {
   try {
@@ -54,7 +55,7 @@ export default function DashboardOverview() {
         <h2 className="stat-label">TOTAL LEADS</h2><div className="stat-value">{prospects.length}</div><div className="stat-note">Active opportunities</div><span className="stat-icon"><Icon name="leads" size={21}/></span>
       </Link>
       <Link href="/workspace?tab=clients" className="panel stat stat-workspace-clients" aria-label={`${clients.length} active clients. Open clients.`}>
-        <h2 className="stat-label">ACTIVE CLIENTS</h2><div className="stat-value">{clients.length}</div><div className="stat-note">Accounts you’re serving</div><span className="stat-icon"><Icon name="briefcase" size={20}/></span>
+        <h2 className="stat-label">ACTIVE CLIENTS</h2><div className="stat-value">{clients.length}</div><div className="stat-note">{(() => { const businesses = clients.filter(isBusinessRecord).length; return businesses ? `${clients.length - businesses} clients · ${businesses} ${businesses === 1 ? "business" : "businesses"}` : "Accounts you’re serving"; })()}</div><span className="stat-icon"><Icon name="briefcase" size={20}/></span>
       </Link>
       <Link href="/workspace?tab=leads" className="panel stat stat-due" aria-label={`${dueFollowUps} follow-ups due. Open leads.`}>
         <h2 className="stat-label">FOLLOW-UPS DUE</h2><div className="stat-value">{dueFollowUps}</div><div className="stat-note">Today or overdue</div>

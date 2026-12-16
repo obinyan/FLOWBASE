@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icons";
 import { localDateKey, readTasks, TASKS_EVENT } from "@/lib/tasks";
-import { LEADS_EVENT, readLeads } from "@/lib/leads";
+import { LEADS_EVENT, readLeads, isLeadRecord } from "@/lib/leads";
 import { formatCurrency, useWorkspaceCurrency } from "@/lib/currency";
 
 const CALENDAR_KEY = "flowbase:calendar:v2";
@@ -33,7 +33,7 @@ function readTodayAgenda() {
 
 function readPriorityLeads() {
   return readLeads()
-    .filter((lead) => lead.priority && !lead.archived && lead.recordType !== "client")
+    .filter((lead) => lead.priority && !lead.archived && isLeadRecord(lead))
     .sort((a, b) => (a.followUpDate || "9999").localeCompare(b.followUpDate || "9999"))
     .slice(0, 4);
 }

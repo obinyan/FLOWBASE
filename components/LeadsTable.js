@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Icon from "@/components/Icons";
 import LeadDetailsModal from "@/components/LeadDetailsModal";
-import { ADD_LEAD_EVENT, LEADS_EVENT, openLeadEditor, readLeads, writeLeads } from "@/lib/leads";
+import { ADD_LEAD_EVENT, LEADS_EVENT, openLeadEditor, readLeads, writeLeads, askWonAs, isLeadRecord } from "@/lib/leads";
 import { confirmAction } from "@/components/ConfirmDialog";
 import { askForEditAccess, useAccess } from "@/components/EditAccess";
 import { formatCurrency, useWorkspaceCurrency } from "@/lib/currency";
@@ -28,7 +28,7 @@ export default function LeadsTable({ initialQuery = "", initialPriority = false 
   const [page, setPage] = useState(1);
   const [selectedLead, setSelectedLead] = useState(null);
   const [historyLead, setHistoryLead] = useState(null);
-  const activeLeads = leads.filter((lead) => !lead.archived && lead.recordType !== "client" && lead.stage !== "Won");
+  const activeLeads = leads.filter((lead) => !lead.archived && isLeadRecord(lead));
   useEffect(() => {
     const refresh = () => setLeads(readLeads()); refresh();
     window.addEventListener(LEADS_EVENT, refresh); window.addEventListener("storage", refresh);
@@ -52,8 +52,9 @@ export default function LeadsTable({ initialQuery = "", initialPriority = false 
     if (!(await allowed())) { setLeads(readLeads()); return; }
     const target = leads.find((lead) => lead.id === id);
     if (patch.archived && !(await confirmAction({ title: `Archive ${target?.name || "this lead"}?`, message: "It will be hidden from your active leads. You can still find it under archived leads.", confirmLabel: "Archive", tone: "neutral" }))) return;
-    if (patch.stage === "Won" && target?.stage !== "Won" && !(await confirmAction({ title: `Mark ${target?.name || "this lead"} as Won?`, message: "Won leads become clients and move to Workspace → Clients.", confirmLabel: "Mark as Won", tone: "neutral" }))) { setLeads(readLeads()); return; }
-    const updated = readLeads().map((lead) => lead.id === id ? { ...lead, ...patch, ...(patch.stage === "Won" ? { recordType: "client" } : {}) } : lead); setLeads(updated); writeLeads(updated); };
+    let wonAs = null;
+    if (patch.stage === "Won" && target?.stage !== "Won") { wonAs = await askWonAs(target); if (!wonAs) { setLeads(readLeads()); return; } }
+    const updated = readLeads().map((lead) => lead.id === id ? { ...lead, ...patch, ...(wonAs ? { recordType: wonAs } : {}) } : lead); setLeads(updated); writeLeads(updated); };
   const editLead = async (lead) => { if (await allowed()) openLeadEditor(lead); };
   const removeLead = async (lead) => { if (!(await allowed())) return; if (!(await confirmAction({ title: `Delete ${lead.name}?`, message: "This permanently deletes the lead and its history for everyone in this workspace. This cannot be undone.", confirmLabel: "Delete lead" }))) return; const updated = readLeads().filter((item) => item.id !== lead.id); setLeads(updated); writeLeads(updated); };
   const clearFilters = () => { setQuery(""); setStage("All stages"); setSource("Source"); setOwner("Owner"); setPriorityOnly(false); setPage(1); };
@@ -66,7 +67,7 @@ export default function LeadsTable({ initialQuery = "", initialPriority = false 
       <button className="leads-stat" style={{ "--lead-stat-color": "#9b82ff" }} onClick={clearFilters}><span>TOTAL LEADS</span><strong>{activeLeads.length}</strong><small>All time</small><Icon name="leads" size={18} /></button>
       <button className="leads-stat" style={{ "--lead-stat-color": "#58c8f0" }} onClick={() => { setStage("New"); setPage(1); }}><span>NEW THIS MONTH</span><strong>{activeLeads.filter((lead) => lead.stage === "New").length}</strong><small>New leads added</small><Icon name="calendar" size={18} /></button>
       <button className="leads-stat" style={{ "--lead-stat-color": "#f4bb4d" }} onClick={() => { setQuery("Not scheduled"); setPage(1); }}><span>FOLLOW-UPS DUE</span><strong>{activeLeads.filter((lead) => lead.followUpDate && lead.followUpDate <= new Date().toISOString().slice(0, 10)).length}</strong><small>Due today or overdue</small><Icon name="clock" size={18} /></button>
-      <button className="leads-stat" style={{ "--lead-stat-color": "#53d5aa" }} onClick={() => { window.location.href = "/workspace?tab=clients"; }}><span>CONVERTED</span><strong>{leads.filter((lead) => lead.recordType === "client" || lead.stage === "Won").length}</strong><small>View in Workspace</small><Icon name="check" size={18} /></button>
+      <button className="leads-stat" style={{ "--lead-stat-color": "#53d5aa" }} onClick={() => { window.location.href = "/workspace?tab=clients"; }}><span>CONVERTED</span><strong>{leads.filter((lead) => !isLeadRecord(lead)).length}</strong><small>View in Workspace</small><Icon name="check" size={18} /></button>
       <button className={`leads-stat leads-priority-stat ${priorityOnly ? "active" : ""}`} style={{ "--lead-stat-color": "#ffbd4a" }} onClick={() => { setPriorityOnly((value) => !value); setPage(1); }}><span>PRIORITY LEADS</span><strong>{activeLeads.filter((lead) => lead.priority).length}</strong><small>Follow-up recommended</small><Icon name="bell" size={18} /></button>
     </div></section>
     <section className="leads-table-panel"><div className="leads-table-toolbar"><label className="leads-table-search"><Icon name="search" size={15} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search by name, company or email" aria-label="Search by name, company or email" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><Icon name="close" size={14} /></button>}</label><label className="leads-select-filter"><select value={stage} onChange={(event) => { setStage(event.target.value); setPage(1); }} aria-label="Filter by stage"><option>All stages</option>{STAGES.map((item) => <option key={item}>{item}</option>)}</select><Icon name="chevron" size={13} /></label><label className="leads-select-filter"><select value={source} onChange={(event) => { setSource(event.target.value); setPage(1); }} aria-label="Filter by source"><option>Source</option>{SOURCES.map((item) => <option key={item}>{item}</option>)}</select><Icon name="chevron" size={13} /></label><label className="leads-select-filter"><select value={owner} onChange={(event) => { setOwner(event.target.value); setPage(1); }} aria-label="Filter by owner"><option>Owner</option>{[...new Set(leads.map((lead) => lead.owner).filter(Boolean))].sort((a, b) => a === "You" ? -1 : b === "You" ? 1 : a.localeCompare(b)).map((name) => <option key={name}>{name}</option>)}</select><Icon name="chevron" size={13} /></label><label className="leads-sort-select"><Icon name="sort" size={15} /><select value={sort} onChange={(event) => { setSort(event.target.value); setPage(1); }} aria-label="Sort leads"><option>Last activity</option><option>Highest value</option><option>Name A–Z</option><option>Stage</option></select><Icon name="chevron" size={13} /></label><div className="leads-filter-wrap"><button type="button" className={`leads-filter-button ${priorityOnly ? "active" : ""}`} onClick={() => { setPriorityOnly((value) => !value); setPage(1); }}><Icon name="filter" size={15} />Priority</button></div></div>

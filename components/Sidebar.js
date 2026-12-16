@@ -16,7 +16,7 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [workspaceSection, setWorkspaceSection] = useState("");
   const isActive = (href) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
-  const workspaceActive = pathname.startsWith("/workspace") && (!workspaceSection || ["leads", "clients", "payments"].includes(workspaceSection));
+  const workspaceActive = pathname.startsWith("/workspace") && (!workspaceSection || ["leads", "clients", "businesses", "payments"].includes(workspaceSection));
   const pipelineActive = pathname.startsWith("/workspace") && workspaceSection === "pipeline";
   const showWorkspaceOverview = () => {
     setWorkspaceSection("");
@@ -92,6 +92,9 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
                 </Link>
                 <Link href="/workspace?tab=clients" onClick={() => { setWorkspaceSection("clients"); setWorkspaceOpen(true); onClose(); window.dispatchEvent(new CustomEvent("flowbase:workspace-section-changed", { detail: "clients" })); }} className={`nav-subitem ${pathname.startsWith("/workspace") && workspaceSection === "clients" ? "active" : ""}`}>
                   <Icon name="briefcase" size={17} /><span>Clients</span>
+                </Link>
+                <Link href="/workspace?tab=businesses" onClick={() => { setWorkspaceSection("businesses"); setWorkspaceOpen(true); onClose(); window.dispatchEvent(new CustomEvent("flowbase:workspace-section-changed", { detail: "businesses" })); }} className={`nav-subitem ${pathname.startsWith("/workspace") && workspaceSection === "businesses" ? "active" : ""}`}>
+                  <Icon name="building" size={17} /><span>Businesses</span>
                 </Link>
                 <Link href="/workspace?tab=payments" onClick={() => { setWorkspaceSection("payments"); setWorkspaceOpen(true); onClose(); window.dispatchEvent(new CustomEvent("flowbase:workspace-section-changed", { detail: "payments" })); }} className={`nav-subitem ${pathname.startsWith("/workspace") && workspaceSection === "payments" ? "active" : ""}`}>
                   <Icon name="report" size={17} /><span>Payments</span>
