@@ -65,6 +65,7 @@ export default function LeadDetailsModal({ lead: initialLead, onClose, onHistory
           <div><small>ESTIMATED VALUE</small><b>{lead.value ? formatCurrency(lead.value, workspaceCurrency) : "Not set"}</b></div>
           <div><small>PAID SO FAR</small><b>{paid.length ? formatCurrencyTotals(paid, workspaceCurrency) : formatCurrency(0, workspaceCurrency)}</b>{expected.length > 0 && <p className="lead-detail-sub">{formatCurrencyTotals(expected, workspaceCurrency)} still expected</p>}</div>
           {isClient && lead.service && <div><small>SERVICE</small><b>{lead.service}</b></div>}
+          {lead.marketingOptOut && <div><small>CAMPAIGNS</small><b>Does not want campaigns</b></div>}
           {kind === "business" && <div><small>OWNED BY</small><b>{owner ? owner.name : "Stands alone"}</b></div>}
           <div><small>SOURCE</small><b>{lead.source || "Other"}{lead.sourceDetail ? ` · ${lead.sourceDetail}` : ""}</b></div>
           <div><small>OWNER</small><b>{lead.owner || "You"}</b></div><div><small>NEXT FOLLOW-UP</small><b>{lead.followUp || "Not scheduled"}</b></div>

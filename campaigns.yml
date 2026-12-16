@@ -1,0 +1,43 @@
+# Sends Flowbase campaigns that were scheduled for later, and finishes any left half-sent.
+# Runs every 30 minutes, so a scheduled campaign goes out within 30 minutes of its time.
+# It can also be run by hand from the repo's Actions tab ("Run workflow").
+#
+# Put this file in .github/workflows/ next to supabase-keep-alive.yml.
+#
+# Needs two repository secrets (Settings > Secrets and variables > Actions):
+#   FLOWBASE_URL   the live address, e.g. https://flowbase-eta-eight.vercel.app
+#   CRON_SECRET    a long random password; put the SAME value in Vercel as CRON_SECRET
+#
+# Cost: each run takes a few seconds but GitHub counts at least one minute, so this uses
+# about 1,440 of the 2,000 free minutes a month on a private repository (free on a public one).
+
+name: Flowbase campaigns
+
+on:
+  schedule:
+    - cron: "11,41 * * * *"
+  workflow_dispatch:
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Send scheduled campaigns
+        env:
+          FLOWBASE_URL: ${{ secrets.FLOWBASE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          set -u
+          if [ -z "$FLOWBASE_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "::error::Add the FLOWBASE_URL and CRON_SECRET repository secrets."
+            exit 1
+          fi
+          status=$(curl -sS -o response.txt -w '%{http_code}' --max-time 90 \
+            -X POST "${FLOWBASE_URL%/}/api/campaigns/run-due" \
+            -H "Authorization: Bearer $CRON_SECRET") || status=000
+          echo "HTTP $status"; cat response.txt 2>/dev/null; echo
+          if [ "$status" != "200" ]; then
+            echo "::error::Flowbase did not answer with 200. Check that CRON_SECRET matches in GitHub and Vercel, and that the site is up."
+            exit 1
+          fi

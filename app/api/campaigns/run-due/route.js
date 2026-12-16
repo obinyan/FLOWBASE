@@ -1,0 +1,47 @@
+import { NextResponse } from "next/server";
+import { timingSafeEqual } from "node:crypto";
+import { serviceClient } from "@/lib/providerOAuth";
+import { sendNextBatch, startCampaign } from "@/lib/campaignSender";
+
+export const maxDuration = 60;
+export const dynamic = "force-dynamic";
+
+// Sends scheduled campaigns that are due, and finishes any left half-sent.
+// Called every 30 minutes by the GitHub workflow "campaigns.yml", with the CRON_SECRET.
+function authorised(request) {
+  const secret = (process.env.CRON_SECRET || "").trim();
+  const header = request.headers.get("authorization") || "";
+  const given = header.startsWith("Bearer ") ? header.slice(7).trim() : "";
+  if (!secret || !given || given.length !== secret.length) return false;
+  return timingSafeEqual(Buffer.from(given), Buffer.from(secret));
+}
+
+async function run(request) {
+  if (!authorised(request)) return NextResponse.json({ error: "Not allowed." }, { status: 401 });
+  const db = serviceClient();
+  const startedAt = Date.now();
+  const timeLeft = () => Date.now() - startedAt < 45000;
+  const report = { started: [], finished: [], errors: [] };
+
+  const { data: due } = await db.from("campaigns").select("id").eq("status", "scheduled").lte("scheduled_at", new Date().toISOString()).order("scheduled_at").limit(20);
+  for (const campaign of due || []) {
+    if (!timeLeft()) break;
+    const result = await startCampaign(db, campaign.id, { request });
+    if (result.error) report.errors.push({ id: campaign.id, error: result.error });
+    else report.started.push(campaign.id);
+  }
+
+  const { data: sending } = await db.from("campaigns").select("id").eq("status", "sending").order("started_at").limit(20);
+  for (const campaign of sending || []) {
+    let progress = { done: false };
+    while (!progress.done && !progress.error && !progress.preparing && timeLeft()) {
+      progress = await sendNextBatch(db, campaign.id, { request });
+    }
+    if (progress.error) report.errors.push({ id: campaign.id, error: progress.error });
+    else if (progress.done) report.finished.push(campaign.id);
+  }
+  return NextResponse.json(report);
+}
+
+export const POST = run;
+export const GET = run;

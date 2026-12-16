@@ -113,6 +113,10 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
             <span>Pipeline</span>
           </Link>
 
+          <Link href="/campaigns" onClick={onClose} className={`nav-item ${pathname.startsWith("/campaigns") ? "active" : ""}`} aria-current={pathname.startsWith("/campaigns") ? "page" : undefined}>
+            <Icon name="mail" size={28} /><span>Campaigns</span>
+          </Link>
+
           <div className={`nav-group ${pathname.startsWith("/tasks") || pathname.startsWith("/calendar") ? "active-group" : ""}`}>
             <div className="nav-group-row">
               <Link href="/tasks" onClick={onClose} className={`nav-item ${pathname.startsWith("/tasks") ? "active" : ""}`} aria-current={pathname.startsWith("/tasks") ? "page" : undefined}>
