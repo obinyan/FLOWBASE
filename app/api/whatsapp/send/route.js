@@ -24,6 +24,9 @@ export async function POST(request) {
       .eq("workspace_id", lead.workspace_id).eq("user_id", user.id).maybeSingle();
     if (membership?.status !== "active" || membership.role === "viewer") return NextResponse.json({ error: "Viewers can't send messages." }, { status: 403 });
 
+    const { data: allowed } = await supabase.rpc("plan_allows", { ws: lead.workspace_id, feature: "whatsapp_send" });
+    if (allowed === false) return NextResponse.json({ error: "Sending from Flowbase comes with the Business plan. Use \"Open in WhatsApp\", or upgrade in Settings → Plan & billing." }, { status: 402 });
+
     if (!channelStatus().whatsapp.ready) return NextResponse.json({ error: "WhatsApp sending isn't connected yet. Use \"Open in WhatsApp\" for now." }, { status: 503 });
     const to = normalisePhone(lead.phone);
     if (!to) return NextResponse.json({ error: "This record has no usable phone number." }, { status: 400 });

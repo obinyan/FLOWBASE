@@ -9,10 +9,12 @@ import { removeProfilePhoto, updateWorkspaceSettings, uploadProfilePhoto } from 
 import { CURRENCIES } from "@/lib/currency";
 import { confirmAction } from "@/components/ConfirmDialog";
 import Icon from "@/components/Icons";
+import BillingSection from "@/components/BillingSection";
 
 const SECTIONS = [
   { id: "profile", title: "Profile", description: "Personal details and photo", icon: "user" },
   { id: "workspace", title: "Workspace", description: "Name, logo, and defaults", icon: "briefcase" },
+  { id: "billing", title: "Plan & billing", description: "Your plan and usage", icon: "card" },
   { id: "team-access", title: "Team & access", description: "Roles and permissions", icon: "shield" },
   { id: "notifications", title: "Notifications", description: "Email and in-app alerts", icon: "bellOn" },
   { id: "integrations", title: "Integrations", description: "Connected tools", icon: "plug" },
@@ -227,6 +229,11 @@ export default function SettingsPage() {
             <SectionTitle title="Workspace" description="Set up your workspace name and defaults." icon="briefcase" />
             <div className="settings-fields two-col"><Field label="WORKSPACE NAME"><input id="workspace-name-field" value={form.workspace} onChange={(e) => update("workspace", e.target.value)} /></Field><Field label="DEFAULT CURRENCY"><div className="settings-select-wrap"><Icon name="globe" size={16} /><select value={form.currency || "USD"} onChange={(e) => update("currency", e.target.value)}>{CURRENCIES.map((currency) => <option key={currency.code} value={currency.code}>{currency.label}</option>)}</select><Icon name="chevron" size={15} /></div></Field><Field label="DEFAULT LANGUAGE"><div className="settings-select-wrap"><Icon name="globe" size={16} /><select value={form.language} onChange={(e) => update("language", e.target.value)}><option>English</option><option>French</option><option>Spanish</option></select><Icon name="chevron" size={15} /></div></Field></div>
             <div className="settings-logo-row"><span className="settings-logo-mark"><Icon name="briefcase" size={20} /></span><span><strong>Workspace identity</strong><small>Flowbase workspace · Your team’s shared home</small></span><button type="button" className="settings-button subtle" onClick={() => goToSection("workspace")}>Manage</button></div>
+          </section>
+
+          <section className="settings-section" id="billing">
+            <SectionTitle title="Plan & billing" description="Your Flowbase plan, what your workspace is using, and the plans you can move to." icon="card" />
+            <BillingSection onNotice={setNotice} />
           </section>
 
           <section className="settings-section" id="team-access">
