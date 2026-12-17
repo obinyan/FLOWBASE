@@ -239,7 +239,7 @@ export default function SettingsPage() {
           <section className="settings-section" id="notifications">
             <SectionTitle title="Notifications" description="Choose which updates you receive." icon="bellOn" />
             <div className="settings-row"><span className="settings-row-icon"><Icon name="mail" size={17} /></span><span className="settings-row-copy"><strong>Email updates</strong><small>Important updates about leads and your workspace.</small></span><Toggle checked={form.emailUpdates} onChange={(v) => update("emailUpdates", v)} label="Email updates" /></div>
-            <div className="settings-row"><span className="settings-row-icon"><Icon name="calendar" size={17} /></span><span className="settings-row-copy"><strong>Weekly digest</strong><small>A summary of your team's activity each week.</small></span><Toggle checked={form.weeklyDigest} onChange={(v) => update("weeklyDigest", v)} label="Weekly digest" /></div>
+            <div className="settings-row"><span className="settings-row-icon"><Icon name="calendar" size={17} /></span><span className="settings-row-copy"><strong>Scheduled reports</strong><small>Get the report emails your workspace admins schedule (Reports → Email schedule).</small></span><Toggle checked={form.weeklyDigest} onChange={(v) => update("weeklyDigest", v)} label="Scheduled reports" /></div>
             <div className="settings-row"><span className="settings-row-icon"><Icon name="bell" size={17} /></span><span className="settings-row-copy"><strong>Product tips</strong><small>Helpful ideas to get more from Flowbase.</small></span><Toggle checked={form.productTips} onChange={(v) => update("productTips", v)} label="Product tips" /></div>
           </section>
 

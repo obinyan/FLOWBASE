@@ -5,6 +5,7 @@ import Icon from "@/components/Icons";
 import LeadDetailsModal from "@/components/LeadDetailsModal";
 import { ADD_LEAD_EVENT, LEADS_EVENT, openLeadEditor, readLeads, writeLeads, askWonAs, isLeadRecord } from "@/lib/leads";
 import { openWhatsApp } from "@/lib/whatsapp";
+import { downloadPdf, pdfFileName } from "@/lib/pdf";
 import { confirmAction } from "@/components/ConfirmDialog";
 import { askForEditAccess, useAccess } from "@/components/EditAccess";
 import { formatCurrency, useWorkspaceCurrency } from "@/lib/currency";
@@ -44,6 +45,24 @@ export default function LeadsTable({ initialQuery = "", initialPriority = false 
       && (owner === "Owner" || lead.owner === owner) && (!priorityOnly || lead.priority);
   }).sort((a, b) => sort === "Highest value" ? Number(b.value || 0) - Number(a.value || 0) : sort === "Name A–Z" ? a.name.localeCompare(b.name) : sort === "Stage" ? STAGES.indexOf(a.stage) - STAGES.indexOf(b.stage) : String(b.createdAt || "").localeCompare(String(a.createdAt || ""))), [activeLeads, query, stage, source, owner, sort, priorityOnly]);
 
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const exportPdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true); setAccessNotice("");
+    try {
+      const total = filtered.reduce((sum, lead) => sum + Number(lead.value || 0), 0);
+      await downloadPdf({
+        title: "Leads", subtitle: `${filtered.length} ${filtered.length === 1 ? "lead" : "leads"} still being won, as shown on the Leads list.`,
+        filters: [{ label: "Search", value: query.trim() }, { label: "Stage", value: stage === "All stages" ? "" : stage }, { label: "Source", value: source === "Source" ? "" : source }, { label: "Owner", value: owner === "Owner" ? "" : owner }, { label: "Priority only", value: priorityOnly ? "Yes" : "" }, { label: "Sorted by", value: sort }],
+        summary: [{ label: "Leads", value: filtered.length }, { label: "Estimated value", value: money(total) }, { label: "Priority", value: filtered.filter((lead) => lead.priority).length }, { label: "Follow-up set", value: filtered.filter((lead) => lead.followUpDate).length }],
+        sections: [{ title: "Leads", columns: ["Lead / company", "Contact", "Phone", "Stage", "Source", "Owner", "Est. value", "Next follow-up"],
+          rows: filtered.map((lead) => [lead.name, [lead.contact !== "New contact" ? lead.contact : "", lead.email].filter(Boolean).join("\n"), lead.phone || "", lead.stage || "New", lead.source || "Other", lead.owner || "You", money(lead.value), lead.followUp || "Not scheduled"]),
+          foot: ["Total", "", "", "", "", "", money(total), ""], columnStyles: { 2: { cellWidth: 104 }, 3: { cellWidth: 62 }, 6: { halign: "right", cellWidth: 82 }, 7: { cellWidth: 70 } } }],
+        landscape: true, fileName: pdfFileName("flowbase-leads"),
+      });
+    } catch { setAccessNotice("The PDF could not be made. Check your connection and try again."); }
+    finally { setPdfBusy(false); }
+  };
   const pages = Math.max(1, Math.ceil(filtered.length / 8));
   const currentPage = Math.min(page, pages);
   const current = filtered.slice((currentPage - 1) * 8, currentPage * 8);
@@ -63,7 +82,7 @@ export default function LeadsTable({ initialQuery = "", initialPriority = false 
   const historyUrl = historyLead ? `/leads?search=${encodeURIComponent(historyLead.name)}&history=1` : "";
   return <div className="leads-page">
     {accessNotice && <p className="workspace-notice workspace-toast" role="status">{accessNotice}<button type="button" onClick={() => setAccessNotice("")}>Dismiss</button></p>}
-    <section className="leads-heading panel"><div><h1>Leads</h1><p>All your relationships, organized in one place.</p></div><div className="leads-heading-actions"><label className="leads-top-search"><Icon name="search" size={16} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search" aria-label="Search leads" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><Icon name="close" size={14} /></button>}</label><button type="button" className="leads-add-button" onClick={() => window.dispatchEvent(new Event(ADD_LEAD_EVENT))}><Icon name="plus" size={16} />Add lead</button></div></section>
+    <section className="leads-heading panel"><div><h1>Leads</h1><p>All your relationships, organized in one place.</p></div><div className="leads-heading-actions"><label className="leads-top-search"><Icon name="search" size={16} /><input value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="Search" aria-label="Search leads" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><Icon name="close" size={14} /></button>}</label><button type="button" className="pdf-export-button" onClick={exportPdf} disabled={pdfBusy}><Icon name="download" size={15} />{pdfBusy ? "Making PDF…" : "Export PDF"}</button><button type="button" className="leads-add-button" onClick={() => window.dispatchEvent(new Event(ADD_LEAD_EVENT))}><Icon name="plus" size={16} />Add lead</button></div></section>
     <section className="leads-summary"><div className="leads-summary-title"><h2 className="section-kicker">Lead Management</h2></div><div className="leads-stats">
       <button className="leads-stat" style={{ "--lead-stat-color": "#9b82ff" }} onClick={clearFilters}><span>TOTAL LEADS</span><strong>{activeLeads.length}</strong><small>All time</small><Icon name="leads" size={18} /></button>
       <button className="leads-stat" style={{ "--lead-stat-color": "#58c8f0" }} onClick={() => { setStage("New"); setPage(1); }}><span>NEW THIS MONTH</span><strong>{activeLeads.filter((lead) => lead.stage === "New").length}</strong><small>New leads added</small><Icon name="calendar" size={18} /></button>

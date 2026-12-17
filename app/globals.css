@@ -2267,3 +2267,34 @@ body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
 @media (max-width: 520px) {
   .whatsapp-footer > button { flex:1 1 100%; }
 }
+
+/* ───────── PDF export ───────── */
+.pdf-export-button { display:inline-flex; align-items:center; gap:7px; min-height:40px; padding:0 14px; border:1px solid rgba(157,143,242,.3); border-radius:11px; background:rgba(255,255,255,.05); color:#e4dff6; font-size:12px; font-weight:600; white-space:nowrap; }
+.pdf-export-button:disabled,.workspace-panel-actions button:disabled,.client-head-actions button:disabled { opacity:.55; cursor:wait; }
+.workspace-panel-actions { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; }
+.export-popover { right:0; left:auto; min-width:170px; }
+.pdf-error { margin:0; padding:10px 13px; border-radius:11px; border:1px solid rgba(248,113,113,.35); background:rgba(239,68,68,.12); color:#fecaca; font-size:12px; }
+@media (max-width: 760px) {
+  .pdf-export-button { min-height:38px; padding:0 11px; }
+  .workspace-panel-actions { width:100%; justify-content:flex-start; }
+}
+
+/* ───────── Scheduled reports ───────── */
+.report-schedule-button { cursor:pointer; }
+.report-schedule-modal { width:min(640px, calc(100vw - 24px)); }
+.report-schedule-body { display:flex; flex-direction:column; gap:12px; }
+.report-schedule-switch span,.report-sections .campaign-toggle span { display:flex; flex-direction:column; gap:2px; }
+.report-schedule-switch b,.report-sections b { color:#fff; font-size:12.5px; }
+.report-schedule-switch small,.report-sections small { color:#bcb6d8; font-size:10.5px; }
+.report-sections { display:flex; flex-direction:column; gap:9px; }
+.report-recipients { margin:0; padding:0; list-style:none; max-height:220px; overflow:auto; }
+.report-recipients label { display:flex; align-items:center; gap:10px; padding:7px 4px; border-top:1px solid rgba(174,163,226,.1); cursor:pointer; }
+.report-recipients li:first-child label { border-top:0; }
+.report-recipients input { width:16px; height:16px; accent-color:#7860e9; flex:none; }
+.report-recipients span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.report-recipients b { color:#fff; font-size:12px; }
+.report-recipients small { color:#bcb6d8; font-size:10.5px; overflow-wrap:anywhere; }
+.campaign-block:disabled { opacity:.7; }
+.report-preview { display:flex; flex-direction:column; gap:6px; }
+.report-preview small { color:#bcb6d8; font-size:10.5px; }
+.report-preview iframe { width:100%; height:520px; border:1px solid rgba(157,143,242,.25); border-radius:10px; background:#f3f2fa; }

@@ -2,11 +2,12 @@ import { NextResponse } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { serviceClient } from "@/lib/providerOAuth";
 import { sendNextBatch, startCampaign } from "@/lib/campaignSender";
+import { runDueReports } from "@/lib/reportSender";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-// Sends scheduled campaigns that are due, and finishes any left half-sent.
+// Sends scheduled campaigns that are due, finishes any left half-sent, and sends scheduled report emails.
 // Called every 30 minutes by the GitHub workflow "campaigns.yml", with the CRON_SECRET.
 function authorised(request) {
   const secret = (process.env.CRON_SECRET || "").trim();
@@ -39,6 +40,11 @@ async function run(request) {
     }
     if (progress.error) report.errors.push({ id: campaign.id, error: progress.error });
     else if (progress.done) report.finished.push(campaign.id);
+  }
+  try {
+    report.reports = await runDueReports(db, { request, timeLeft });
+  } catch (error) {
+    report.errors.push({ reports: true, error: error.message });
   }
   return NextResponse.json(report);
 }

@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { downloadPdf, pdfFileName } from "@/lib/pdf";
 import Icon from "@/components/Icons";
+import ReportScheduleModal from "@/components/ReportScheduleModal";
 import Link from "next/link";
 import { readLeads } from "@/lib/leads";
 import { formatCurrency, useWorkspaceCurrency } from "@/lib/currency";
@@ -147,6 +149,33 @@ export default function ReportsBoard() {
     URL.revokeObjectURL(url);
   };
 
+  const [pdfBusy, setPdfBusy] = useState(false);
+  const [scheduleOpen, setScheduleOpen] = useState(false);
+  const [pdfError, setPdfError] = useState("");
+  const exportReportPdf = async () => {
+    if (pdfBusy) return;
+    setPdfBusy(true); setPdfError("");
+    try {
+      const pct = (count, total) => `${total ? Math.round(count / total * 100) : 0}%`;
+      await downloadPdf({
+        title: "Sales report",
+        subtitle: `Lead activity and conversion for ${rangeStart} – ${new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.`,
+        filters: [{ label: "Period", value: range === "Last 16 days" ? "This month" : range }, { label: "Source", value: source }, { label: "Owner", value: owner }],
+        summary: [
+          { label: "Leads added", value: leadCount }, { label: "Conversion rate", value: `${conversionRate}%` },
+          { label: "Won value", value: money(wonValue) }, { label: "Average time to close", value: closeDays === null ? "No data" : `${closeDays.toFixed(1)} days` },
+        ],
+        sections: [
+          { title: "Pipeline by stage", note: `Leads created ${pipelinePeriod.toLowerCase()}`, columns: ["Stage", "Leads", "Share"], rows: periodStageRows.map((item) => [item.name, item.count, pct(item.count, stageTotal)]), foot: ["Total", stageTotal, stageTotal ? "100%" : "0%"] },
+          { title: "Lead sources", columns: ["Source", "Leads", "Share"], rows: sourceRows.map((item) => [item.name, item.count, pct(item.count, sourceTotal)]), foot: ["Total", sourceTotal, sourceTotal ? "100%" : "0%"] },
+          { title: "Team performance", columns: ["Owner", "Leads won", "Conversion", "Follow-ups"], rows: teamRows.map((item) => [item.name, item.won, `${item.conversion}%`, item.followups]) },
+        ],
+        fileName: pdfFileName("flowbase-sales-report"),
+      });
+    } catch { setPdfError("The PDF could not be made. Check your connection and try again."); }
+    finally { setPdfBusy(false); }
+  };
+
   const analyze = (event) => {
     event.preventDefault();
     const question = analysisQuestion.trim();
@@ -190,7 +219,9 @@ export default function ReportsBoard() {
   };
 
   return <div className="reports-page">
-    <section className="reports-heading panel"><div><h1>Reports</h1><p>Understand what is moving your pipeline forward.</p></div><div className="reports-heading-actions"><Link href="/inbox" className="reports-inbox-link"><Icon name="mail" size={15} />Inbox</Link><div className="report-date-wrap"><button type="button" className="report-date-button" aria-expanded={quickOpen === "range"} onClick={() => setQuickOpen(quickOpen === "range" ? null : "range")}><Icon name="calendar" size={14} />{rangeStart} – {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}<Icon name="chevron" size={12} /></button>{quickOpen === "range" && <div className="report-filter-popover">{Object.keys(PRESETS).map((preset) => <button type="button" key={preset} onClick={() => { setRange(preset); setQuickOpen(null); }}>{preset}</button>)}</div>}</div><button type="button" className="reports-export" onClick={exportReport}><Icon name="download" size={15} />Export</button></div></section>
+    <section className="reports-heading panel"><div><h1>Reports</h1><p>Understand what is moving your pipeline forward.</p></div><div className="reports-heading-actions"><Link href="/inbox" className="reports-inbox-link"><Icon name="mail" size={15} />Inbox</Link><button type="button" className="reports-inbox-link report-schedule-button" onClick={() => setScheduleOpen(true)}><Icon name="clock" size={15} />Email schedule</button><div className="report-date-wrap"><button type="button" className="report-date-button" aria-expanded={quickOpen === "range"} onClick={() => setQuickOpen(quickOpen === "range" ? null : "range")}><Icon name="calendar" size={14} />{rangeStart} – {new Date().toLocaleDateString("en-US", { month: "short", day: "numeric" })}<Icon name="chevron" size={12} /></button>{quickOpen === "range" && <div className="report-filter-popover">{Object.keys(PRESETS).map((preset) => <button type="button" key={preset} onClick={() => { setRange(preset); setQuickOpen(null); }}>{preset}</button>)}</div>}</div><div className="report-date-wrap"><button type="button" className="reports-export" aria-expanded={quickOpen === "export"} onClick={() => setQuickOpen(quickOpen === "export" ? null : "export")}><Icon name="download" size={15} />Export</button>{quickOpen === "export" && <div className="report-filter-popover export-popover"><button type="button" onClick={() => { setQuickOpen(null); exportReportPdf(); }}>PDF</button><button type="button" onClick={() => { setQuickOpen(null); exportReport(); }}>Spreadsheet (CSV)</button></div>}</div></div></section>
+    {pdfError && <p className="pdf-error" role="alert">{pdfError}</p>}
+    <ReportScheduleModal open={scheduleOpen} onClose={() => setScheduleOpen(false)} />
     <section className="reports-overview"><div className="reports-overview-top"><div><span className="reports-eyebrow">PERFORMANCE OVERVIEW</span><h2>See the story behind your sales</h2><p>Lead activity and conversion for {rangeStart}–{new Date().toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}.</p></div><div className="reports-range-control"><Icon name="clock" size={15} /><select value={range} onChange={(event) => setRange(event.target.value)} aria-label="Report date range">{Object.keys(PRESETS).map((preset) => <option key={preset}>{preset}</option>)}</select><Icon name="chevron" size={13} /></div></div>
       <div className="reports-quick-filters"><span>QUICK FILTERS</span><label><Icon name="calendar" size={14} /><select value={range} onChange={(event) => setRange(event.target.value)} aria-label="Filter by date range"><option value="Last 16 days">This month</option><option value="Last 7 days">Last 7 days</option><option value="Last 30 days">Last 30 days</option><option value="Last 90 days">This quarter</option></select><Icon name="chevron" size={12} /></label><div className="report-filter-wrap"><button type="button" className={source !== "All sources" ? "active" : ""} onClick={() => setQuickOpen(quickOpen === "source" ? null : "source")}><Icon name="leads" size={14} />{source === "All sources" ? "By source" : source}<Icon name="chevron" size={12} /></button>{quickOpen === "source" && <div className="report-filter-popover">{["All sources", ...SOURCES.map((item) => item.name)].map((item) => <button type="button" key={item} onClick={() => { setSource(item); setQuickOpen(null); }}>{item}</button>)}</div>}</div><div className="report-filter-wrap"><button type="button" className={owner !== "All owners" ? "active" : ""} onClick={() => setQuickOpen(quickOpen === "owner" ? null : "owner")}><Icon name="leads" size={14} />{owner === "All owners" ? "By owner" : owner}<Icon name="chevron" size={12} /></button>{quickOpen === "owner" && <div className="report-filter-popover">{["All owners", ...OWNERS.map((item) => item.name)].map((item) => <button type="button" key={item} onClick={() => { setOwner(item); setQuickOpen(null); }}>{item}</button>)}</div>}</div>{filtersActive && <button className="report-clear-filters" type="button" onClick={() => { setSource("All sources"); setOwner("All owners"); }}>Clear</button>}</div>
       <div className="reports-stats"><article className="report-stat" style={{ "--report-stat-color": "#58c8f0" }}><span>LEADS ADDED</span><strong>{leadCount}</strong></article><article className="report-stat" style={{ "--report-stat-color": "#9477ff" }}><span>CONVERSION RATE</span><strong>{conversionRate}%</strong></article><article className="report-stat" style={{ "--report-stat-color": "#53d5aa" }}><span>WON VALUE</span><strong>{money(wonValue)}</strong></article><article className="report-stat" style={{ "--report-stat-color": "#f4bb4d" }}><span>AVG. TIME TO CLOSE</span><strong>{closeDays === null ? "—" : `${closeDays.toFixed(1)} days`}</strong></article></div>
