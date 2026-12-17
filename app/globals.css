@@ -2247,3 +2247,23 @@ body:has(.pipeline-modal-backdrop, .inbox-modal-backdrop) { overflow: hidden; }
 .campaign-preview .campaign-preview-email,.campaign-preview .campaign-preview-email b,.campaign-preview .campaign-preview-email p { color:#1f2937 !important; }
 .campaign-preview .campaign-preview-email small { color:#6b7280 !important; }
 .campaign-result .campaign-stats article b:not(.campaign-stat-text) { font-size:22px !important; line-height:1.15; }
+
+/* ───────── WhatsApp from a record ───────── */
+.whatsapp-modal { width:min(560px, calc(100vw - 24px)); }
+.whatsapp-body { display:flex; flex-direction:column; gap:12px; padding:4px 0 0; }
+.whatsapp-modes { align-self:flex-start; }
+.whatsapp-starters { display:flex; flex-wrap:wrap; gap:6px; }
+.whatsapp-starters button { min-height:30px; padding:0 11px; border:1px solid rgba(157,143,242,.24); border-radius:16px; color:#d8d2f2; font-size:11px; }
+.whatsapp-starters button.active { background:rgba(37,163,102,.25); border-color:#3fbf85; color:#fff; }
+.whatsapp-preview { display:flex; flex-direction:column; gap:6px; }
+.whatsapp-preview > small { color:#bcb6d8; font-size:10.5px; }
+.whatsapp-footer { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; padding-top:6px; }
+.whatsapp-footer button:disabled { opacity:.45; cursor:not-allowed; }
+.whatsapp-empty,.whatsapp-done { margin:0; padding:12px 13px; border-radius:11px; font-size:12px; line-height:1.5; }
+.whatsapp-empty { border:1px solid rgba(250,204,21,.3); background:rgba(250,204,21,.1); color:#fde68a; }
+.whatsapp-done { display:flex; align-items:flex-start; gap:9px; border:1px solid rgba(110,231,183,.3); background:rgba(16,185,129,.12); color:#c9f7e3; }
+.whatsapp-button { color:#a7f3d0 !important; }
+.whatsapp-icon-button { color:#86efac; }
+@media (max-width: 520px) {
+  .whatsapp-footer > button { flex:1 1 100%; }
+}

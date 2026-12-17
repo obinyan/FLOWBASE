@@ -5,6 +5,7 @@ import Icon from "@/components/Icons";
 import { formatCurrency, formatCurrencyTotals, useWorkspaceCurrency } from "@/lib/currency";
 import { openLeadEditor, LEADS_EVENT, readLeads, kindOf, KIND_LABEL } from "@/lib/leads";
 import { ModalPortal } from "@/components/ConfirmDialog";
+import { openWhatsApp } from "@/lib/whatsapp";
 import { askForEditAccess, useAccess } from "@/components/EditAccess";
 
 const PAYMENT_KEY = "flowbase:payments:v1";
@@ -76,7 +77,7 @@ export default function LeadDetailsModal({ lead: initialLead, onClose, onHistory
         </div>
         {notice && <p className="lead-detail-notice" role="status">{notice}</p>}
       </div>
-      <footer><button type="button" onClick={onClose}>Close</button><button type="button" onClick={edit}><Icon name={canEdit ? "pencil" : "lock"} size={14} />{canEdit ? `Edit ${noun}` : "Ask to edit"}</button><button type="button" className="pipeline-add" onClick={() => onHistory?.(lead)}><Icon name="clock" size={14} />View history</button></footer>
+      <footer><button type="button" onClick={onClose}>Close</button><button type="button" className="whatsapp-button" onClick={() => openWhatsApp(lead)}><Icon name="chat" size={14} />WhatsApp</button><button type="button" onClick={edit}><Icon name={canEdit ? "pencil" : "lock"} size={14} />{canEdit ? `Edit ${noun}` : "Ask to edit"}</button><button type="button" className="pipeline-add" onClick={() => onHistory?.(lead)}><Icon name="clock" size={14} />View history</button></footer>
     </section>
   </div></ModalPortal>;
 }
