@@ -72,17 +72,17 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
           ))}
 
           <div className={`nav-group ${pathname.startsWith("/workspace") ? "active-group" : ""}`}>
-            <div className="nav-group-row">
+            <div className="nav-group-row workspace-row">
               <button
                 type="button"
                 className={`nav-item workspace-nav-toggle ${workspaceActive ? "active" : ""}`}
-                aria-expanded={workspaceOpen}
-                aria-controls="workspace-submenu"
                 onClick={showWorkspaceOverview}
               >
                 <Icon name="dashboard" size={28} />
                 <span>Workspace</span>
-                <Icon name="chevron" size={15} className={`workspace-nav-chevron ${workspaceOpen ? "up" : ""}`} />
+              </button>
+              <button type="button" className="nav-group-toggle workspace-chevron-toggle" aria-label={workspaceOpen ? "Hide workspace sections" : "Show workspace sections"} aria-expanded={workspaceOpen} aria-controls="workspace-submenu" onClick={() => setWorkspaceOpen((value) => !value)}>
+                <Icon name="chevron" size={15} className={workspaceOpen ? "up" : ""} />
               </button>
             </div>
             {workspaceOpen ? (

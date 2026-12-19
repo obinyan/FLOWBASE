@@ -1587,6 +1587,10 @@ small { display: block; }
 .workspace-nav-toggle { width:100%; border:1px solid transparent; background:transparent; color:inherit; text-align:left; font:inherit; cursor:pointer; }
 .workspace-nav-chevron { margin-left:auto; opacity:.8; transition:transform .16s ease; }
 .workspace-nav-chevron.up { transform:rotate(180deg); }
+/* Workspace: the arrow is its own button (open/close only), drawn inside the item's pill */
+.workspace-row { position:relative; }
+.workspace-row > .workspace-nav-toggle { padding-right:48px; }
+.workspace-chevron-toggle { position:absolute; right:6px; top:50%; transform:translateY(-50%); margin-right:0; }
 .nav-group-toggle { width:31px; height:38px; flex:none; display:grid; place-items:center; margin-right:8px; border-radius:9px; color:#bcb5dc; }
 .nav-group-toggle:hover { background:rgba(255,255,255,.08); color:#fff; }
 .nav-group-toggle svg { transition:transform .16s ease; }
