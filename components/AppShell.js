@@ -57,7 +57,7 @@ export default function AppShell({ children }) {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
-  if (["/", "/login", "/signup", "/demo", "/forgot-password", "/reset-password"].includes(pathname)) {
+  if (["/", "/login", "/signup", "/demo", "/forgot-password", "/reset-password", "/privacy", "/terms"].includes(pathname)) {
     return <>{children}</>;
   }
 
@@ -92,10 +92,10 @@ export default function AppShell({ children }) {
           <Link href="/dashboard" className={pathname.startsWith("/dashboard") ? "active" : ""}><Icon name="home" size={22}/><span>Dashboard</span></Link>
           <Link href="/workspace" className={pathname.startsWith("/workspace") && workspaceSection !== "pipeline" ? "active" : ""} onClick={() => window.dispatchEvent(new CustomEvent("flowbase:workspace-section-changed", { detail: "" }))}><Icon name="dashboard" size={22}/><span>Workspace</span></Link>
           <Link href="/workspace?tab=pipeline" className={pathname.startsWith("/workspace") && workspaceSection === "pipeline" ? "active" : ""} onClick={() => window.dispatchEvent(new CustomEvent("flowbase:workspace-section-changed", { detail: "pipeline" }))}><Icon name="pipeline" size={22}/><span>Pipeline</span></Link>
-          <Link href="/tasks" className={pathname.startsWith("/tasks") || pathname.startsWith("/calendar") ? "active" : ""}><Icon name="tasks" size={22}/><span>Tasks</span></Link>
+          <Link href="/tasks" className={["/tasks", "/calendar", "/projects", "/automations"].some((p) => pathname.startsWith(p)) ? "active" : ""}><Icon name="tasks" size={22}/><span>Tasks</span></Link>
           <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}><Icon name="more" size={22}/><span>More</span></button>
         </nav>
-        {moreOpen && <><button className="bottom-nav-scrim" aria-label="Close more menu" onClick={() => setMoreOpen(false)} /><div className="bottom-more-menu"><Link href="/calendar" onClick={() => setMoreOpen(false)}><Icon name="calendar" size={18}/>Calendar</Link><Link href="/report" onClick={() => setMoreOpen(false)}><Icon name="report" size={18}/>Reports</Link><Link href="/team" onClick={() => setMoreOpen(false)}><Icon name="leads" size={18}/>Team</Link><Link href="/settings" onClick={() => setMoreOpen(false)}><Icon name="settings" size={18}/>Settings</Link><Link href="/inbox" onClick={() => setMoreOpen(false)}><Icon name="mail" size={18}/>Inbox</Link><button type="button" onClick={() => { setMoreOpen(false); setOpen(true); }}><Icon name="filter" size={18}/>Quick filters</button><button type="button" onClick={() => { setMoreOpen(false); window.dispatchEvent(new Event("flowbase:open-add-lead")); }}><Icon name="plus" size={18}/>Add lead</button><button type="button" onClick={signOutAndClear}><Icon name="lock" size={18}/>Log out</button></div></>}
+        {moreOpen && <><button className="bottom-nav-scrim" aria-label="Close more menu" onClick={() => setMoreOpen(false)} /><div className="bottom-more-menu"><Link href="/projects" onClick={() => setMoreOpen(false)}><Icon name="dashboard" size={18}/>Projects</Link><Link href="/support" onClick={() => setMoreOpen(false)}><Icon name="help" size={18}/>Support</Link><Link href="/calendar" onClick={() => setMoreOpen(false)}><Icon name="calendar" size={18}/>Calendar</Link><Link href="/automations" onClick={() => setMoreOpen(false)}><Icon name="clock" size={18}/>Automations</Link><Link href="/report" onClick={() => setMoreOpen(false)}><Icon name="report" size={18}/>Reports</Link><Link href="/team" onClick={() => setMoreOpen(false)}><Icon name="leads" size={18}/>Team</Link><Link href="/settings" onClick={() => setMoreOpen(false)}><Icon name="settings" size={18}/>Settings</Link><Link href="/inbox" onClick={() => setMoreOpen(false)}><Icon name="mail" size={18}/>Inbox</Link><button type="button" onClick={() => { setMoreOpen(false); setOpen(true); }}><Icon name="filter" size={18}/>Quick filters</button><button type="button" onClick={() => { setMoreOpen(false); window.dispatchEvent(new Event("flowbase:open-add-lead")); }}><Icon name="plus" size={18}/>Add lead</button><button type="button" onClick={signOutAndClear}><Icon name="lock" size={18}/>Log out</button></div></>}
         <AddLeadModal />
         <WhatsAppComposer />
         <ConfirmHost />

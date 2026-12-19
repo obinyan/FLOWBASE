@@ -122,6 +122,7 @@ function AuthForm({ mode }) {
           <label className="signup-field">Business name<input type="text" name="business" placeholder="Your business" autoComplete="organization" /></label>
           <label className="signup-field">Password<span className="password-input"><input type={showPassword ? "text" : "password"} name="password" placeholder="Create a password" autoComplete="new-password" /><button type="button" aria-label={showPassword ? "Hide password" : "Show password"} onClick={() => setShowPassword((value) => !value)}><Eye hidden={!showPassword} /></button></span></label>
           <small className="password-hint">Must be at least 8 characters</small>
+          <p className="signup-legal">By creating an account you agree to the <Link href="/terms">Terms of use</Link> and confirm you have read the <Link href="/privacy">Privacy policy</Link>.</p>
           {error && <p className="auth-error" role="alert">{error}</p>}{notice && <p className="auth-notice" role="status">{notice}</p>}<button className="signup-submit" type="submit" disabled={busy}>{busy ? "Creating account…" : "Create account"}</button>
         </form>
         <p className="auth-switch">Already have an account? <Link href="/login">Log In</Link></p>

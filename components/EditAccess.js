@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { getAccess, requestEditAccess } from "@/lib/backendSync";
 import { confirmAction } from "@/components/ConfirmDialog";
 
@@ -10,14 +10,17 @@ import { confirmAction } from "@/components/ConfirmDialog";
  *   member              -> add records; edit/delete only when an admin allows it
  *   viewer              -> read only
  */
+// Read through useSyncExternalStore so the first render matches the server's (owner defaults) and
+// React then switches to the real role without a hydration mismatch.
+const SERVER_ACCESS = { role: "owner", canEdit: true, loaded: false };
+const currentAccess = () => window.__flowbaseAccess || getAccess();
+function subscribeAccess(onChange) {
+  window.addEventListener("flowbase:access-updated", onChange);
+  return () => window.removeEventListener("flowbase:access-updated", onChange);
+}
+
 export function useAccess() {
-  const [access, setAccess] = useState(() => (typeof window !== "undefined" && window.__flowbaseAccess) || getAccess());
-  useEffect(() => {
-    const update = (event) => setAccess(event.detail || getAccess());
-    setAccess(window.__flowbaseAccess || getAccess());
-    window.addEventListener("flowbase:access-updated", update);
-    return () => window.removeEventListener("flowbase:access-updated", update);
-  }, []);
+  const access = useSyncExternalStore(subscribeAccess, currentAccess, () => SERVER_ACCESS);
   const role = access.role || "owner";
   return {
     role,

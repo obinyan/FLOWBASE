@@ -269,3 +269,30 @@ html:has(.site) { scroll-behavior: smooth; scroll-padding-top: 96px; }
   .site-cta { padding: 72px 0 110px; }
   .site-to-top { right: 16px; bottom: 16px; width: 46px; height: 46px; }
 }
+
+/* ---------- Privacy policy and Terms of use ---------- */
+.legal-hero { padding: 56px 0 28px; }
+.legal-kicker { font-size: 13px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent-dark); }
+.legal-hero h1 { margin: 10px 0 0; font-size: clamp(36px, 5vw, 56px); line-height: 1.08; }
+.legal-lead { margin-top: 14px !important; max-width: 640px; font-size: 18px; color: var(--muted); }
+.legal-updated { margin-top: 12px !important; font-size: 14px; color: var(--soft); }
+.legal-grid { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 48px; align-items: start; padding-bottom: 72px; }
+.legal-toc { position: sticky; top: 96px; display: flex; flex-direction: column; gap: 4px; padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: #fff; }
+.legal-toc b { font-size: 13px; margin-bottom: 6px; }
+.legal-toc a { font-size: 14px; color: var(--muted); padding: 4px 0; }
+.legal-toc a:hover { color: var(--accent-dark); }
+.legal-body { max-width: 760px; }
+.legal-body section { padding: 6px 0 22px; border-bottom: 1px solid var(--line); margin-bottom: 22px; scroll-margin-top: 96px; }
+.legal-body h2 { margin: 0 0 12px; font-size: 24px; }
+.legal-body p, .legal-body li { font-size: 16px; line-height: 1.7; color: var(--muted); }
+.legal-body p + p { margin-top: 12px; }
+.legal-body ul { margin: 8px 0 0; padding-left: 20px; display: grid; gap: 8px; list-style: disc; }
+.legal-body b { color: var(--ink); }
+.legal-body a, .legal-note a, .legal-footer a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 3px; }
+.legal-note { font-size: 14px; color: var(--soft); }
+.legal-footer { border-top: 1px solid var(--line); padding: 22px 0 28px; font-size: 14px; color: var(--soft); }
+.legal-footer .site-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+@media (max-width: 860px) {
+  .legal-grid { grid-template-columns: 1fr; gap: 24px; }
+  .legal-toc { position: static; }
+}

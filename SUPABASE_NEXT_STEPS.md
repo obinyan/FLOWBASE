@@ -7,7 +7,8 @@ This copy of Flowbase now uses the normalized tables from the SQL schema supplie
 1. Confirm the supplied base schema is already installed in the Supabase project.
 2. Open Supabase SQL Editor and run `supabase/migrations/202611160001_flowbase_feature_upgrade.sql` if it has not already been applied.
 3. Run `supabase/migrations/202611210001_payment_currency_and_deletion.sql`. This makes saving the workspace currency relabel every saved payment and allows workspace writers to delete or clear payment records. Deleting payments also removes linked payment activity and redacts the payment values in audit snapshots.
-4. Keep the existing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` Vercel values. Do not expose a Supabase service-role key as a `NEXT_PUBLIC_` value.
+4. Run the later files in date order if they have not been applied: `202611210002_activity_delete_permissions.sql`, `202612110001_edit_permissions.sql`, `202612150001_business_records.sql`, `202612160001_campaigns.sql`, `202612170001_report_schedules.sql`, `202612170002_plans.sql`, then `202612190001_work_management.sql` (Projects, Support and Automations). Every file can be run again safely.
+5. Keep the existing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` Vercel values. Do not expose a Supabase service-role key as a `NEXT_PUBLIC_` value.
 
 The upgrade adds persistent lead archiving, profile preferences, calendar-provider event identifiers, a server-only provider-token table, a safe notification import RPC, and Realtime publication entries for the feature tables.
 
@@ -19,6 +20,8 @@ The upgrade adds persistent lead archiving, profile preferences, calendar-provid
 - Inbox threads, internal messages, per-user thread state, and notification read state use `conversations`, `messages`, `conversation_user_state`, and `notifications`.
 - Inbox attachments use the `attachments` table and private `attachments` Storage bucket.
 - Report analysis history uses `saved_analyses`.
+- Projects use `projects` (their stages are stored on the project); project tasks are ordinary `tasks` rows with `project_id`, `stage` and `position`.
+- Support requests use `support_requests` (replies and notes are kept in its `updates` list); automations use `automations` and what they did is logged in `automation_runs`.
 - Team membership and invitations use `workspace_members` and `invitations`; workspace name and personal preferences use `workspaces` and `profiles`.
 - Profile photos use the private `avatars` Storage bucket.
 
@@ -57,3 +60,13 @@ The connected calendar feature imports events into Flowbase. It does not write F
 5. Test a new lead/task/calendar event and confirm each appears in the matching Supabase table. Then test invitation acceptance and calendar sync after their service settings are complete.
 
 This folder contains the code and SQL upgrade only. It has not been applied to Supabase, pushed to GitHub, or deployed to Vercel from this session.
+
+## Work management (Projects, Support, Automations) — added 19 Dec 2026
+
+Run `supabase/migrations/202612190001_work_management.sql` after the earlier files. Until it is run, the three new pages still open but keep their records in the browser only, and nothing breaks.
+
+- **Projects**: boards with stages you choose (1 to 12, exactly one marked "done"). Moving a card to the done stage completes the task, and ticking a task on the Tasks page moves its card to done. The database keeps the two in step, so it also works from other devices.
+- **Support**: requests logged from WhatsApp, calls, email, visits or elsewhere. The database stamps when a request was opened, first answered and resolved, so response times can't be edited by hand.
+- **Automations**: owners and admins set rules (when a lead is won, a lead changes stage, a follow-up or task is overdue, a request comes in or has no reply). Rules only create tasks or notifications for your own team. They never message clients. Members and viewers can see rules but not change them. Run counts can't be edited.
+- Rules about time are checked by the existing half-hourly job (`/api/campaigns/run-due`, which now also calls `run_due_automations()` with the service key) and whenever someone opens Flowbase (at most every 10 minutes). Each rule runs once per due date, request or lead change.
+- Reports has a new **Work** view (`/report?view=work`) with tasks done, overdue work, time to finish, support response and resolve times, workload per person and work per client, and a CSV download.

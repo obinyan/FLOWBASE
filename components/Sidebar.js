@@ -12,7 +12,7 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
   const pathname = usePathname();
   const router = useRouter();
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [tasksOpen, setTasksOpen] = useState(() => pathname.startsWith("/tasks") || pathname.startsWith("/calendar"));
+  const [tasksOpen, setTasksOpen] = useState(() => ["/tasks", "/calendar", "/projects", "/automations"].some((p) => pathname.startsWith(p)));
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
   const [workspaceSection, setWorkspaceSection] = useState("");
   const isActive = (href) => (href === "/" ? pathname === "/" : pathname.startsWith(href));
@@ -117,7 +117,11 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
             <Icon name="mail" size={28} /><span>Campaigns</span>
           </Link>
 
-          <div className={`nav-group ${pathname.startsWith("/tasks") || pathname.startsWith("/calendar") ? "active-group" : ""}`}>
+          <Link href="/support" onClick={onClose} className={`nav-item ${pathname.startsWith("/support") ? "active" : ""}`} aria-current={pathname.startsWith("/support") ? "page" : undefined}>
+            <Icon name="help" size={28} /><span>Support</span>
+          </Link>
+
+          <div className={`nav-group ${["/tasks", "/calendar", "/projects", "/automations"].some((p) => pathname.startsWith(p)) ? "active-group" : ""}`}>
             <div className="nav-group-row">
               <Link href="/tasks" onClick={onClose} className={`nav-item ${pathname.startsWith("/tasks") ? "active" : ""}`} aria-current={pathname.startsWith("/tasks") ? "page" : undefined}>
                 <Icon name="tasks" size={28} /><span>Tasks</span>
@@ -128,8 +132,14 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
             </div>
             {tasksOpen ? (
               <div className="nav-submenu">
+                <Link href="/projects" onClick={onClose} className={`nav-subitem ${pathname.startsWith("/projects") ? "active" : ""}`}>
+                  <Icon name="dashboard" size={17} /><span>Projects</span>
+                </Link>
                 <Link href="/calendar" onClick={onClose} className={`nav-subitem ${pathname.startsWith("/calendar") ? "active" : ""}`}>
                   <Icon name="calendar" size={17} /><span>Calendar</span>
+                </Link>
+                <Link href="/automations" onClick={onClose} className={`nav-subitem ${pathname.startsWith("/automations") ? "active" : ""}`}>
+                  <Icon name="clock" size={17} /><span>Automations</span>
                 </Link>
               </div>
             ) : null}

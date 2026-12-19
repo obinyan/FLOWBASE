@@ -7,7 +7,8 @@ import { runDueReports } from "@/lib/reportSender";
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
-// Sends scheduled campaigns that are due, finishes any left half-sent, and sends scheduled report emails.
+// Sends scheduled campaigns that are due, finishes any left half-sent, sends scheduled report emails,
+// and runs time-based automations.
 // Called every 30 minutes by the GitHub workflow "campaigns.yml", with the CRON_SECRET.
 function authorised(request) {
   const secret = (process.env.CRON_SECRET || "").trim();
@@ -45,6 +46,14 @@ async function run(request) {
     report.reports = await runDueReports(db, { request, timeLeft });
   } catch (error) {
     report.errors.push({ reports: true, error: error.message });
+  }
+  // Automations about time: overdue follow-ups and tasks, unanswered support requests (202612190001_work_management.sql).
+  try {
+    const { data, error } = await db.rpc("run_due_automations");
+    if (error && !/run_due_automations|does not exist|schema cache/i.test(error.message || "")) report.errors.push({ automations: true, error: error.message });
+    else report.automations = data || 0;
+  } catch (error) {
+    report.errors.push({ automations: true, error: error.message });
   }
   return NextResponse.json(report);
 }

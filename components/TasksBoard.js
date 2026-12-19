@@ -5,6 +5,7 @@ import Link from "next/link";
 import Icon from "@/components/Icons";
 import { localDateKey, readTasks, syncTaskCalendar, taskIsOverdue, writeTasks } from "@/lib/tasks";
 import { LEADS_EVENT, readLeads } from "@/lib/leads";
+import { PROJECTS_EVENT, readProjects } from "@/lib/work";
 import { getTeamData } from "@/lib/backendSync";
 import { confirmAction } from "@/components/ConfirmDialog";
 import { askForEditAccess, useAccess } from "@/components/EditAccess";
@@ -15,6 +16,7 @@ const fmtDate = (key) => key === TODAY ? "Today" : new Date(`${key}T12:00:00`).t
 export default function TasksBoard() {
   const [tasks, setTasks] = useState([]);
   const [accounts, setAccounts] = useState([]);
+  const [projectNames, setProjectNames] = useState({});
   const [team, setTeam] = useState([]);
   const [today, setToday] = useState(TODAY);
   const [storageReady, setStorageReady] = useState(false);
@@ -37,6 +39,9 @@ export default function TasksBoard() {
   useEffect(() => {
     const refreshAccounts = () => setAccounts(readLeads().filter((record) => !record.archived));
     refreshAccounts();
+    const refreshProjects = () => setProjectNames(Object.fromEntries(readProjects().map((project) => [project.id, project.name])));
+    refreshProjects();
+    window.addEventListener(PROJECTS_EVENT, refreshProjects);
     window.addEventListener(LEADS_EVENT, refreshAccounts);
     window.addEventListener("flowbase:records-ready", refreshAccounts);
     const loadTeam = async () => {
@@ -49,6 +54,7 @@ export default function TasksBoard() {
       window.removeEventListener(LEADS_EVENT, refreshAccounts);
       window.removeEventListener("flowbase:records-ready", refreshAccounts);
       window.removeEventListener("flowbase:team-updated", loadTeam);
+      window.removeEventListener(PROJECTS_EVENT, refreshProjects);
     };
   }, []);
 
@@ -178,7 +184,7 @@ export default function TasksBoard() {
       </div>
       <div className="tasks-groups">{visibleGroups.map(([group, items]) => items.length ? <section className="task-group" key={group}><header><h3>{group.toUpperCase()}</h3><span>{items.length}</span></header><div className="task-rows">{items.map((task) => <article key={task.id} className={`task-row ${task.completed ? "is-completed" : ""}`}>
         <label className="task-check"><input type="checkbox" checked={task.completed} onChange={() => updateTask(task.id, { completed: !task.completed })} aria-label={`${task.completed ? "Reopen" : "Complete"} ${task.title}`} /><span /></label>
-        <Link href={`/leads?search=${encodeURIComponent(task.lead)}`} className="task-description"><b>{task.title}</b>{(task.lead || task.detail) && <small>{[task.lead, task.detail].filter(Boolean).join(" · ")}</small>}</Link>
+        <Link href={`/leads?search=${encodeURIComponent(task.lead)}`} className="task-description"><b>{task.title}</b>{(task.lead || task.detail || task.projectId) && <small>{[task.lead, projectNames[task.projectId] && `Project: ${projectNames[task.projectId]}`, task.detail].filter(Boolean).join(" · ")}</small>}</Link>
         <span className={`task-priority-badge ${task.priority.toLowerCase()}`}><i />{task.priority}</span>
         <span className={`task-time ${taskIsOverdue(task, today) ? "is-overdue" : ""}`}><Icon name="calendar" size={12} />{taskIsOverdue(task, today) ? `Overdue · ${fmtDate(task.due)}` : task.due === today ? task.time : `${fmtDate(task.due)}, ${task.time}`}</span>
         <span className="task-assignee"><i>{task.owner === "You" ? "Y" : (task.owner || "?").slice(0, 1).toUpperCase()}</i>{task.owner}</span>

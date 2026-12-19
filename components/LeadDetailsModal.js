@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 
 import { useEffect, useState } from "react";
 import Icon from "@/components/Icons";
@@ -78,6 +79,7 @@ export default function LeadDetailsModal({ lead: initialLead, onClose, onHistory
         {notice && <p className="lead-detail-notice" role="status">{notice}</p>}
       </div>
       <footer><button type="button" onClick={onClose}>Close</button><button type="button" className="whatsapp-button" onClick={() => openWhatsApp(lead)}><Icon name="chat" size={14} />WhatsApp</button><button type="button" onClick={edit}><Icon name={canEdit ? "pencil" : "lock"} size={14} />{canEdit ? `Edit ${noun}` : "Ask to edit"}</button><button type="button" className="pipeline-add" onClick={() => onHistory?.(lead)}><Icon name="clock" size={14} />View history</button></footer>
+      <nav className="lead-work-links" aria-label="Work for this record"><Link href={`/projects?client=${lead.id}`}><Icon name="dashboard" size={13} />Projects</Link><Link href={`/support?client=${lead.id}`}><Icon name="help" size={13} />Support requests</Link><Link href={`/support?client=${lead.id}&new=1`}><Icon name="plus" size={13} />Log a request</Link></nav>
     </section>
   </div></ModalPortal>;
 }

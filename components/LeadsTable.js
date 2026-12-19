@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Icon from "@/components/Icons";
 import LeadDetailsModal from "@/components/LeadDetailsModal";
 import { ADD_LEAD_EVENT, LEADS_EVENT, openLeadEditor, readLeads, writeLeads, askWonAs, isLeadRecord } from "@/lib/leads";
@@ -14,7 +14,7 @@ const STAGES = ["New", "Contacted", "Qualified", "Proposal", "Won"];
 const SOURCES = ["Website", "Instagram", "TikTok", "LinkedIn", "Facebook", "WhatsApp", "Email", "Phone", "Referral", "Event", "Other"];
 const COLORS = { New: "#58c8f0", Contacted: "#9b82ff", Qualified: "#f4bb4d", Proposal: "#f28d77", Won: "#53d5aa" };
 
-export default function LeadsTable({ initialQuery = "", initialPriority = false }) {
+export default function LeadsTable({ initialQuery = "", initialPriority = false, openId = "" }) {
   const workspaceCurrency = useWorkspaceCurrency();
   const money = (value) => formatCurrency(value, workspaceCurrency);
   const [leads, setLeads] = useState([]);
@@ -37,6 +37,13 @@ export default function LeadsTable({ initialQuery = "", initialPriority = false 
     window.addEventListener(ADD_LEAD_EVENT, refresh);
     return () => { window.removeEventListener(LEADS_EVENT, refresh); window.removeEventListener("storage", refresh); window.removeEventListener(ADD_LEAD_EVENT, refresh); };
   }, []);
+  // /leads?open=<id> (from notifications and other pages) opens that record's details once it has loaded.
+  const openedFromLink = useRef(false);
+  useEffect(() => {
+    if (!openId || openedFromLink.current) return;
+    const record = leads.find((item) => String(item.id) === String(openId));
+    if (record) { openedFromLink.current = true; setSelectedLead(record); }
+  }, [openId, leads]);
 
   const filtered = useMemo(() => activeLeads.filter((lead) => {
     const term = query.trim().toLowerCase();
