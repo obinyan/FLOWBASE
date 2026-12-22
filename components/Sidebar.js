@@ -6,7 +6,8 @@ import Icon from "./Icons";
 import Logo from "./Logo";
 import { signOutAndClear } from "@/lib/session";
 import { NAV } from "@/lib/data";
-import { QUICK_FILTERS, UPGRADE_URL, LEARN_MORE_URL } from "@/lib/config";
+import { QUICK_FILTERS } from "@/lib/config";
+import PlugAI from "@/components/PlugAI";
 
 export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) {
   const pathname = usePathname();
@@ -187,14 +188,7 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
           </button>
         </nav>
 
-        <div className="hub-card">
-          <h3>Interested in the Hub?</h3>
-          <p>Unlock analysis and pitch tools.</p>
-          <div className="hub-actions">
-            <a href={UPGRADE_URL} className="btn-upgrade"><span aria-hidden="true">👑</span> Upgrade</a>
-            <a href={LEARN_MORE_URL} className="btn-learn">Learn more</a>
-          </div>
-        </div>
+        <PlugAI />
       </aside>
     </>
   );
