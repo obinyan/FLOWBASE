@@ -50,6 +50,7 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
     <>
       <div className={`scrim ${open ? "show" : ""}`} onClick={onClose} aria-hidden="true" />
       <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Primary">
+        <div className="sidebar-scroll">
         <div className="sidebar-logo"><Logo /></div>
 
         <label className="search">
@@ -187,8 +188,12 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
             <Icon name="lock" size={26} /><span>Log out</span>
           </button>
         </nav>
+        </div>
 
-        <PlugAI />
+        {/* Pinned to the bottom of the sidebar so Plug AI is always in view; the menu above scrolls. */}
+        <div className="sidebar-foot">
+          <PlugAI />
+        </div>
       </aside>
     </>
   );
