@@ -50,7 +50,8 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
     <>
       <div className={`scrim ${open ? "show" : ""}`} onClick={onClose} aria-hidden="true" />
       <aside className={`sidebar ${open ? "open" : ""}`} aria-label="Primary">
-        <div className="sidebar-scroll">
+        {/* Pinned at the top: the Flowbase name and search. The menu below scrolls. */}
+        <div className="sidebar-head">
         <div className="sidebar-logo"><Logo /></div>
 
         <label className="search">
@@ -59,6 +60,9 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
             onChange={(e) => onSearchChange(e.target.value)} aria-label="Search anything in Flowbase" />
         </label>
 
+        </div>
+
+        <div className="sidebar-scroll">
         <nav className="nav primary">
           {NAV.filter((item) => !["Workspace", "Tasks", "Reports"].includes(item.label)).map((item) => (
             <Link

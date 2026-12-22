@@ -2328,7 +2328,9 @@ html[data-theme="light"] .reports-heading .report-filter-popover { background: #
 #plugai-panel .plugai-foot a { color: #fff; text-decoration: underline; }
 @media (prefers-reduced-motion: reduce) { .plugai-panel, .plugai-scrim { transition: none; } .plugai-typing i { animation: none; opacity: .8; } }
 
-/* Sidebar: the menu scrolls, while the Plug AI card stays pinned at the bottom. */
+/* Sidebar: the Flowbase name and search stay pinned at the top, the Plug AI card at the bottom; the menu between them scrolls. */
+.sidebar-head { flex: none; padding-bottom: 14px; }
+.sidebar-head .search { margin-bottom: 0; }
 .sidebar { overflow: hidden; }
 .sidebar-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; margin-right: -14px; padding-right: 14px; scrollbar-width: thin; scrollbar-color: rgba(255,255,255,.25) transparent; }
 .sidebar-scroll .nav.secondary { margin-bottom: 8px; }
