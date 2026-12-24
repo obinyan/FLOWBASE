@@ -2337,3 +2337,15 @@ html[data-theme="light"] .reports-heading .report-filter-popover { background: #
 .sidebar-foot { flex: none; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.14); }
 .sidebar-foot .plugai-card { margin: 0; }
 html[data-theme="light"] .sidebar-foot { border-top-color: rgba(20, 33, 78, 0.14); }
+
+/* Dictation: the microphone button on the focused text box (components/Dictation.js).
+   Scoped by id because Flowbase's global text rules would otherwise recolour it. */
+textarea.dictate-field, input.dictate-field { padding-right: 44px !important; }
+#dictate-root { position: fixed; z-index: 2147483000; width: 34px; height: 34px; }
+#dictate-root .dictate-btn { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: 1px solid rgba(36, 64, 200, 0.25); background: #FFFFFF; color: #2440C8; display: grid; place-items: center; cursor: pointer; box-shadow: 0 4px 14px rgba(10, 20, 80, 0.18); }
+#dictate-root .dictate-btn:hover { background: #EEF2FF; }
+#dictate-root .dictate-btn.on { border-color: #E5484D; background: #E5484D; color: #FFFFFF; animation: dictate-pulse 1.4s ease-in-out infinite; }
+#dictate-root .dictate-hint { position: absolute; right: 0; bottom: 42px; width: max-content; max-width: min(320px, 80vw); padding: 7px 11px; border-radius: 10px; background: #14123D; color: #FFFFFF; font-size: 13px; line-height: 1.4; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25); }
+#dictate-root .dictate-hint.warn { background: #7A1F22; }
+@keyframes dictate-pulse { 50% { box-shadow: 0 0 0 7px rgba(229, 72, 77, 0.22); } }
+@media (prefers-reduced-motion: reduce) { #dictate-root .dictate-btn.on { animation: none; } }

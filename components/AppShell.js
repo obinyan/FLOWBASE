@@ -7,10 +7,13 @@ import Sidebar from "./Sidebar";
 import Header from "./Header";
 import Logo from "./Logo";
 import Icon from "./Icons";
+import { IdCardIcon } from "./IdCardIcon";
+import { ACCOUNTS_URL } from "@/lib/config";
 import AddLeadModal from "./AddLeadModal";
 import WhatsAppComposer from "./WhatsAppComposer";
 import { ConfirmHost } from "./ConfirmDialog";
 import DemoBanner from "./DemoBanner";
+import Dictation from "./Dictation";
 import GlobalSearchResults from "./GlobalSearchResults";
 import { startSync } from "@/lib/sync";
 import { signOutAndClear } from "@/lib/session";
@@ -87,6 +90,7 @@ export default function AppShell({ children }) {
           setSearchOpen(false);
         }} />
         <DemoBanner />
+        <Dictation />
         <Header />
         {children}
         <nav className="bottom-nav" aria-label="Mobile navigation">
@@ -96,7 +100,7 @@ export default function AppShell({ children }) {
           <Link href="/tasks" className={["/tasks", "/calendar", "/projects", "/automations"].some((p) => pathname.startsWith(p)) ? "active" : ""}><Icon name="tasks" size={22}/><span>Tasks</span></Link>
           <button type="button" aria-expanded={moreOpen} onClick={() => setMoreOpen((v) => !v)}><Icon name="more" size={22}/><span>More</span></button>
         </nav>
-        {moreOpen && <><button className="bottom-nav-scrim" aria-label="Close more menu" onClick={() => setMoreOpen(false)} /><div className="bottom-more-menu"><Link href="/projects" onClick={() => setMoreOpen(false)}><Icon name="dashboard" size={18}/>Projects</Link><Link href="/support" onClick={() => setMoreOpen(false)}><Icon name="help" size={18}/>Support</Link><Link href="/calendar" onClick={() => setMoreOpen(false)}><Icon name="calendar" size={18}/>Calendar</Link><Link href="/automations" onClick={() => setMoreOpen(false)}><Icon name="clock" size={18}/>Automations</Link><Link href="/report" onClick={() => setMoreOpen(false)}><Icon name="report" size={18}/>Reports</Link><Link href="/team" onClick={() => setMoreOpen(false)}><Icon name="leads" size={18}/>Team</Link><Link href="/settings" onClick={() => setMoreOpen(false)}><Icon name="settings" size={18}/>Settings</Link><Link href="/inbox" onClick={() => setMoreOpen(false)}><Icon name="mail" size={18}/>Inbox</Link><button type="button" onClick={() => { setMoreOpen(false); window.dispatchEvent(new Event("plugai:open")); }}><PlugAIMark size={20} />Plug AI</button><button type="button" onClick={() => { setMoreOpen(false); setOpen(true); }}><Icon name="filter" size={18}/>Quick filters</button><button type="button" onClick={() => { setMoreOpen(false); window.dispatchEvent(new Event("flowbase:open-add-lead")); }}><Icon name="plus" size={18}/>Add lead</button><button type="button" onClick={signOutAndClear}><Icon name="lock" size={18}/>Log out</button></div></>}
+        {moreOpen && <><button className="bottom-nav-scrim" aria-label="Close more menu" onClick={() => setMoreOpen(false)} /><div className="bottom-more-menu"><Link href="/projects" onClick={() => setMoreOpen(false)}><Icon name="dashboard" size={18}/>Projects</Link><Link href="/support" onClick={() => setMoreOpen(false)}><Icon name="help" size={18}/>Support</Link><Link href="/calendar" onClick={() => setMoreOpen(false)}><Icon name="calendar" size={18}/>Calendar</Link><Link href="/automations" onClick={() => setMoreOpen(false)}><Icon name="clock" size={18}/>Automations</Link><Link href="/report" onClick={() => setMoreOpen(false)}><Icon name="report" size={18}/>Reports</Link><Link href="/team" onClick={() => setMoreOpen(false)}><Icon name="leads" size={18}/>Team</Link><Link href="/settings" onClick={() => setMoreOpen(false)}><Icon name="settings" size={18}/>Settings</Link><a href={`${ACCOUNTS_URL}/account`} target="_blank" rel="noopener noreferrer" onClick={() => setMoreOpen(false)}><IdCardIcon size={18} />PlugNet ID</a><Link href="/inbox" onClick={() => setMoreOpen(false)}><Icon name="mail" size={18}/>Inbox</Link><button type="button" onClick={() => { setMoreOpen(false); window.dispatchEvent(new Event("plugai:open")); }}><PlugAIMark size={20} />Plug AI</button><button type="button" onClick={() => { setMoreOpen(false); setOpen(true); }}><Icon name="filter" size={18}/>Quick filters</button><button type="button" onClick={() => { setMoreOpen(false); window.dispatchEvent(new Event("flowbase:open-add-lead")); }}><Icon name="plus" size={18}/>Add lead</button><button type="button" onClick={signOutAndClear}><Icon name="lock" size={18}/>Log out</button></div></>}
         <AddLeadModal />
         <WhatsAppComposer />
         <ConfirmHost />

@@ -6,7 +6,8 @@ import Icon from "./Icons";
 import Logo from "./Logo";
 import { signOutAndClear } from "@/lib/session";
 import { NAV } from "@/lib/data";
-import { QUICK_FILTERS } from "@/lib/config";
+import { ACCOUNTS_URL, QUICK_FILTERS } from "@/lib/config";
+import { IdCardIcon } from "@/components/IdCardIcon";
 import PlugAI from "@/components/PlugAI";
 
 export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) {
@@ -188,6 +189,9 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
           <Link href="/settings" onClick={onClose} className={`nav-item small ${isActive("/settings") ? "active" : ""}`}>
             <Icon name="settings" size={26} /><span>Settings</span>
           </Link>
+          <a href={`${ACCOUNTS_URL}/account`} target="_blank" rel="noopener noreferrer" onClick={onClose} className="nav-item small">
+            <IdCardIcon size={26} /><span>PlugNet ID</span>
+          </a>
           <button type="button" className="nav-item small nav-logout" onClick={signOutAndClear}>
             <Icon name="lock" size={26} /><span>Log out</span>
           </button>

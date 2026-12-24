@@ -159,7 +159,7 @@ function ProjectForm({ form, setForm, onSubmit, owners, clientOptions }) {
       <form onSubmit={onSubmit}>
         <label>Project name<input required autoFocus maxLength={160} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Website rebuild" /></label>
         <label>Client or business<select value={form.clientId || ""} onChange={(e) => setForm({ ...form, clientId: e.target.value })}><option value="">No client (internal work)</option>{clientOptions.map((r) => <option key={r.id} value={r.id}>{r.name}{r.recordType === "business" ? " (business)" : ""}</option>)}</select></label>
-        <label>Description<input value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What does done look like?" /></label>
+        <label>Description<input data-dictate value={form.description || ""} onChange={(e) => setForm({ ...form, description: e.target.value })} placeholder="What does done look like?" /></label>
         <div className="pipeline-modal-fields">
           <label>Start date<input type="date" value={form.startDate || ""} onChange={(e) => setForm({ ...form, startDate: e.target.value })} /></label>
           <label>Due date<input type="date" value={form.dueDate || ""} onChange={(e) => setForm({ ...form, dueDate: e.target.value })} /></label>
@@ -317,7 +317,7 @@ function ProjectBoard({ project, projects, tasks, owners, today, canEdit, isView
         <form onSubmit={submitTask}>
           <fieldset disabled={isViewer} className="wm-fieldset">
             <label>Task title<input required autoFocus value={taskForm.title} onChange={(e) => setTaskForm({ ...taskForm, title: e.target.value })} placeholder="What needs to be done?" /></label>
-            <label>Details<input value={taskForm.detail} onChange={(e) => setTaskForm({ ...taskForm, detail: e.target.value })} placeholder="A short note" /></label>
+            <label>Details<input data-dictate value={taskForm.detail} onChange={(e) => setTaskForm({ ...taskForm, detail: e.target.value })} placeholder="A short note" /></label>
             <div className="pipeline-modal-fields">
               <label>Stage<select value={taskForm.stage} onChange={(e) => setTaskForm({ ...taskForm, stage: e.target.value })}>{project.stages.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
               <label>Due date<input type="date" value={taskForm.due} onChange={(e) => setTaskForm({ ...taskForm, due: e.target.value })} /></label>
