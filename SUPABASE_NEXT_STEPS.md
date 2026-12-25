@@ -7,7 +7,7 @@ This copy of Flowbase now uses the normalized tables from the SQL schema supplie
 1. Confirm the supplied base schema is already installed in the Supabase project.
 2. Open Supabase SQL Editor and run `supabase/migrations/202611160001_flowbase_feature_upgrade.sql` if it has not already been applied.
 3. Run `supabase/migrations/202611210001_payment_currency_and_deletion.sql`. This makes saving the workspace currency relabel every saved payment and allows workspace writers to delete or clear payment records. Deleting payments also removes linked payment activity and redacts the payment values in audit snapshots.
-4. Run the later files in date order if they have not been applied: `202611210002_activity_delete_permissions.sql`, `202612110001_edit_permissions.sql`, `202612150001_business_records.sql`, `202612160001_campaigns.sql`, `202612170001_report_schedules.sql`, `202612170002_plans.sql`, then `202612190001_work_management.sql` (Projects, Support and Automations). Every file can be run again safely.
+4. Run the later files in date order if they have not been applied: `202611210002_activity_delete_permissions.sql`, `202612110001_edit_permissions.sql`, `202612150001_business_records.sql`, `202612160001_campaigns.sql`, `202612170001_report_schedules.sql`, `202612170002_plans.sql`, then `202612190001_work_management.sql` (Projects, Support and Automations), then `202612240001_pricing.sql` (new prices, yearly plans, the 14-day free trial and Plug AI allowances). Every file can be run again safely.
 5. Keep the existing `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` Vercel values. Do not expose a Supabase service-role key as a `NEXT_PUBLIC_` value.
 
 The upgrade adds persistent lead archiving, profile preferences, calendar-provider event identifiers, a server-only provider-token table, a safe notification import RPC, and Realtime publication entries for the feature tables.
@@ -70,3 +70,19 @@ Run `supabase/migrations/202612190001_work_management.sql` after the earlier fil
 - **Automations**: owners and admins set rules (when a lead is won, a lead changes stage, a follow-up or task is overdue, a request comes in or has no reply). Rules only create tasks or notifications for your own team. They never message clients. Members and viewers can see rules but not change them. Run counts can't be edited.
 - Rules about time are checked by the existing half-hourly job (`/api/campaigns/run-due`, which now also calls `run_due_automations()` with the service key) and whenever someone opens Flowbase (at most every 10 minutes). Each rule runs once per due date, request or lead change.
 - Reports has a new **Work** view (`/report?view=work`) with tasks done, overdue work, time to finish, support response and resolve times, workload per person and work per client, and a CSV download.
+
+
+## Prices and free trials (202612240001_pricing.sql)
+
+| Plan | Monthly | Yearly (12 months for the price of 10) | Free trial | Plug AI messages a day |
+|---|---|---|---|---|
+| Solo | Free | – | – | 20 |
+| Team | ₦15,000 | ₦150,000 | 14 days | 100 |
+| Business | ₦45,000 | ₦450,000 | 14 days | 300 |
+| Enterprise | Agreed | Agreed | – | Agreed |
+
+- Every workspace gets **one** free trial of Team or Business, started by the owner on Settings → Plan & billing. No payment is needed. When it ends without payment, the workspace goes back to Solo straight away.
+- A paid plan that isn't renewed keeps working for 7 days after its paid-until date, then falls back to Solo.
+- Plug AI top-ups can be bought on every plan (once Plug AI and online payments are live). The daily allowance is stored but not enforced yet.
+- After a transfer arrives, switch the workspace over in the SQL editor: `select public.admin_set_workspace_plan('<workspace id>', 'team', 1, 0);` for a month, or `12` instead of `1` for a year.
+- Limits only apply once `update public.flowbase_settings set billing_enforced = true;` is run.

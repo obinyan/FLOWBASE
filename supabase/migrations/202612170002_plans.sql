@@ -1,4 +1,5 @@
 -- Flowbase: plans and limits (Solo free, Team, Business, Enterprise) and the Billing page.
+-- Prices, yearly plans and the free trial are set in 202612240001_pricing.sql (run it after this file).
 --
 -- Payment is switched off for now. Nothing is blocked until PlugNet turns billing on:
 --   update public.flowbase_settings set billing_enforced = true;
@@ -26,13 +27,13 @@ create table if not exists public.flowbase_plans (
 
 insert into public.flowbase_plans (code, name, price_kobo, included_people, extra_person_kobo, max_people, max_clients, features, sort_order) values
   ('solo', 'Solo', 0, 1, null, 1, 100,
-    '{"assign": false, "team_board": false, "roles": "none", "scheduled_reports": false, "campaign_channels": [], "whatsapp_send": false, "support": "Help centre"}', 1),
-  ('team', 'Team', 1200000, 5, 200000, 15, null,
-    '{"assign": true, "team_board": true, "roles": "basic", "scheduled_reports": false, "campaign_channels": ["email"], "whatsapp_send": false, "support": "Email"}', 2),
-  ('business', 'Business', 3000000, 15, 180000, 100, null,
-    '{"assign": true, "team_board": true, "roles": "full", "scheduled_reports": true, "campaign_channels": ["email", "sms", "whatsapp"], "whatsapp_send": true, "support": "Priority, 1 business day"}', 3),
+    '{"assign": false, "team_board": false, "roles": "none", "scheduled_reports": false, "campaign_channels": [], "whatsapp_send": false, "support": "Help centre", "plug_ai_daily": 20, "plug_ai_topups": true}', 1),
+  ('team', 'Team', 1500000, 5, 200000, 15, null,
+    '{"assign": true, "team_board": true, "roles": "basic", "scheduled_reports": false, "campaign_channels": ["email"], "whatsapp_send": false, "support": "Email", "plug_ai_daily": 100, "plug_ai_topups": true}', 2),
+  ('business', 'Business', 4500000, 15, 180000, 100, null,
+    '{"assign": true, "team_board": true, "roles": "full", "scheduled_reports": true, "campaign_channels": ["email", "sms", "whatsapp"], "whatsapp_send": true, "support": "Priority, 1 business day", "plug_ai_daily": 300, "plug_ai_topups": true}', 3),
   ('enterprise', 'Enterprise', null, null, null, null, null,
-    '{"assign": true, "team_board": true, "roles": "full", "scheduled_reports": true, "campaign_channels": ["email", "sms", "whatsapp"], "whatsapp_send": true, "support": "Named contact"}', 4)
+    '{"assign": true, "team_board": true, "roles": "full", "scheduled_reports": true, "campaign_channels": ["email", "sms", "whatsapp"], "whatsapp_send": true, "support": "Named contact", "plug_ai_daily": null, "plug_ai_topups": true}', 4)
 on conflict (code) do update set name = excluded.name, price_kobo = excluded.price_kobo, included_people = excluded.included_people,
   extra_person_kobo = excluded.extra_person_kobo, max_people = excluded.max_people, max_clients = excluded.max_clients,
   features = excluded.features, sort_order = excluded.sort_order;
