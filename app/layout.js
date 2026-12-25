@@ -6,6 +6,7 @@ import AppShell from "@/components/AppShell";
 export const metadata = {
   title: "Flowbase",
   description: "Leads, pipeline, clients, payments, tasks and your team in one workspace.",
+  icons: { icon: [{ url: "/flowbase-icon.svg", type: "image/svg+xml" }, { url: "/flowbase-icon.png", type: "image/png" }], apple: "/flowbase-icon-180.png" },
 };
 
 export const viewport = { width: "device-width", initialScale: 1, viewportFit: "cover" };
