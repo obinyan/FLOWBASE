@@ -2349,3 +2349,17 @@ textarea.dictate-field, input.dictate-field { padding-right: 44px !important; }
 #dictate-root .dictate-hint.warn { background: #7A1F22; }
 @keyframes dictate-pulse { 50% { box-shadow: 0 0 0 7px rgba(229, 72, 77, 0.22); } }
 @media (prefers-reduced-motion: reduce) { #dictate-root .dictate-btn.on { animation: none; } }
+
+/* Text boxes: start at a comfortable writing size everywhere in the app (they can still be dragged taller). */
+body textarea:not(:where(.site *)) { min-height: 170px !important; line-height: 1.5; }
+body .inbox-reply textarea { min-height: 120px !important; }
+.workspace-client-form textarea, .client-work-form textarea { width: 100%; box-sizing: border-box; }
+
+/* Activity history on phones: the words use the full width; the date and Edit/Delete sit underneath. */
+@media (max-width: 760px) {
+  .workspace-activity-row:not(.inline-edit-form) { display: grid; grid-template-columns: 8px minmax(0, 1fr); column-gap: 12px; row-gap: 8px; align-items: start; padding: 12px 2px; }
+  .workspace-activity-row:not(.inline-edit-form) > i { margin-top: 8px; }
+  .workspace-activity-row:not(.inline-edit-form) > div, .workspace-activity-row:not(.inline-edit-form) > time, .workspace-activity-row:not(.inline-edit-form) > .row-edit-actions { grid-column: 2; }
+  .workspace-activity-row:not(.inline-edit-form) small { display: block; overflow: visible; }
+  .workspace-activity-row:not(.inline-edit-form) > .row-edit-actions { justify-self: start; }
+}
