@@ -2363,3 +2363,7 @@ body .inbox-reply textarea { min-height: 120px !important; }
   .workspace-activity-row:not(.inline-edit-form) small { display: block; overflow: visible; }
   .workspace-activity-row:not(.inline-edit-form) > .row-edit-actions { justify-self: start; }
 }
+/* Quick add: new leads start with four boxes */
+.add-lead-more { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; width: 100%; padding: 14px 16px; border: 1px dashed rgba(167,151,255,.55); border-radius: 14px; background: transparent; color: inherit; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.add-lead-more small { flex-basis: 100%; font-weight: 400; opacity: .7; font-size: 13px; }
+.add-lead-more:hover { background: rgba(167,151,255,.08); }
