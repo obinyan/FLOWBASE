@@ -15,6 +15,7 @@ import { ConfirmHost } from "./ConfirmDialog";
 import DemoBanner from "./DemoBanner";
 import Dictation from "./Dictation";
 import GlobalSearchResults from "./GlobalSearchResults";
+import { InstallBanner } from "./InstallApp";
 import { startSync } from "@/lib/sync";
 import { signOutAndClear } from "@/lib/session";
 
@@ -92,6 +93,7 @@ export default function AppShell({ children }) {
         <DemoBanner />
         <Dictation />
         <Header />
+        <InstallBanner />
         {children}
         <nav className="bottom-nav" aria-label="Mobile navigation">
           <Link href="/dashboard" className={pathname.startsWith("/dashboard") ? "active" : ""}><Icon name="home" size={22}/><span>Dashboard</span></Link>

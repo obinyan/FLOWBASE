@@ -10,6 +10,7 @@ import { CURRENCIES } from "@/lib/currency";
 import { confirmAction } from "@/components/ConfirmDialog";
 import Icon from "@/components/Icons";
 import BillingSection from "@/components/BillingSection";
+import { InstallAppSettings } from "@/components/InstallApp";
 
 const SECTIONS = [
   { id: "profile", title: "Profile", description: "Personal details and photo", icon: "user" },
@@ -265,6 +266,7 @@ export default function SettingsPage() {
           <section className="settings-section" id="preferences">
             <SectionTitle title="Preferences" description="Personalize the way Flowbase looks and feels." icon="sliders" />
             <div className="settings-fields two-col"><Field label="APPEARANCE"><div className="settings-select-wrap"><Icon name="moon" size={16} /><select value={form.theme} onChange={(e) => update("theme", e.target.value)}><option>Dark</option><option>System</option><option>Light</option></select><Icon name="chevron" size={15} /></div></Field><Field label="LANGUAGE"><div className="settings-select-wrap"><Icon name="globe" size={16} /><select value={form.language} onChange={(e) => update("language", e.target.value)}><option>English</option><option>French</option><option>Spanish</option></select><Icon name="chevron" size={15} /></div></Field></div>
+            <InstallAppSettings />
           </section>
 
           <footer className="settings-footer"><span className={saved ? "saved" : "unsaved"}><Icon name={saved ? "checkCircle" : "clock"} size={15} />{saved ? "All changes saved" : "You have unsaved changes"}</span><button className="settings-save" type="submit"><Icon name="check" size={16} /> Save changes</button></footer>
