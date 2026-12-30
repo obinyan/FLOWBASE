@@ -3,7 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 import { serviceClient } from "@/lib/providerOAuth";
 import { sendNextBatch, startCampaign } from "@/lib/campaignSender";
 import { runDueReports } from "@/lib/reportSender";
-import { runReminders } from "@/lib/pushSender";
+import { runReminders, sendPendingPushes } from "@/lib/pushSender";
+import { runBillingAlerts } from "@/lib/billingAlerts";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
@@ -62,6 +63,13 @@ async function run(request) {
     if (report.reminders.error && /run_due_reminders|does not exist|schema cache/i.test(report.reminders.error)) delete report.reminders.error;
   } catch (error) {
     report.errors.push({ reminders: true, error: error.message });
+  }
+  // Trial and renewal alerts for owners, and the email to PlugNet (202612300002_billing_alerts.sql).
+  try {
+    report.billing = await runBillingAlerts(db);
+    if (report.billing.created) await sendPendingPushes(db, { timeLeft });
+  } catch (error) {
+    report.errors.push({ billing: true, error: error.message });
   }
   return NextResponse.json(report);
 }
