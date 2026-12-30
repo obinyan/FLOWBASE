@@ -2,6 +2,7 @@ import Link from "next/link";
 import { COMPANY_LINKS, COMPARE_PLANS_URL, INDUSTRIES, PLANS, SITE_EMAIL, SOCIAL_LINKS } from "@/lib/siteContent";
 import NewsletterForm from "@/components/site/NewsletterForm";
 import BackToTop from "@/components/site/BackToTop";
+import { InstallButton } from "@/components/InstallApp";
 
 /* Flowbase logo: blue marks on a transparent background. */
 export function FlowbaseMark({ size = 34, color = "#1429AD" }) {
@@ -51,6 +52,7 @@ export default function HomePage() {
           <a href="#features">Features</a><a href="#pipeline">Pipeline</a><a href="#teams">Teams</a><a href="#pricing">Pricing</a>
         </nav>
         <div className="site-nav-actions">
+          <InstallButton variant="site" />
           <Link href="/login" className="site-link">Sign in</Link>
           <Link href="/demo" className="site-btn">Try live demo</Link>
         </div>

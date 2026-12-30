@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Icon from "./Icons";
 import Logo from "./Logo";
 import { signOutAndClear } from "@/lib/session";
+import { InstallButton } from "@/components/InstallApp";
 import { NAV } from "@/lib/data";
 import { ACCOUNTS_URL, QUICK_FILTERS } from "@/lib/config";
 import { IdCardIcon } from "@/components/IdCardIcon";
@@ -192,6 +193,7 @@ export default function Sidebar({ open, onClose, searchQuery, onSearchChange }) 
           <a href={`${ACCOUNTS_URL}/account`} target="_blank" rel="noopener noreferrer" onClick={onClose} className="nav-item small">
             <IdCardIcon size={26} /><span>PlugNet ID</span>
           </a>
+          <InstallButton variant="sidebar" onDone={onClose} />
           <button type="button" className="nav-item small nav-logout" onClick={signOutAndClear}>
             <Icon name="lock" size={26} /><span>Log out</span>
           </button>

@@ -2387,4 +2387,16 @@ body .inbox-reply textarea { min-height: 120px !important; }
 .install-toggle { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
 .install-toggle input { width: 18px; height: 18px; margin-top: 2px; flex: none; accent-color: #7C68FF; }
 .install-toggle span { display: grid; gap: 2px; }
-@media (min-width: 900px) { .install-banner { display: none; } }
+/* Install on computers: a slimmer one-row card */
+@media (min-width: 900px) {
+  .install-banner.is-desktop { grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; padding: 14px 52px 14px 16px; }
+  .install-banner.is-desktop .install-banner-actions { grid-column: auto; }
+}
+.install-steps-note { margin: 0; font-size: 13.5px; line-height: 1.5; opacity: .85; }
+.install-button-wrap { position: relative; }
+.install-button-wrap.is-site { display: inline-flex; }
+.install-site-link { background: none !important; border: 0 !important; box-shadow: none !important; font: inherit; cursor: pointer; padding: 0 !important; color: inherit; height: auto !important; min-height: 0 !important; width: auto !important; line-height: inherit; }
+.install-popover { position: absolute; z-index: 60; top: calc(100% + 10px); right: 0; width: min(320px, 86vw); padding: 16px; border-radius: 16px; border: 1px solid rgba(167,151,255,.35); background: #0d1250; color: #fff; box-shadow: 0 18px 40px rgba(3,6,40,.5); display: grid; gap: 6px; text-align: left; }
+.install-button-wrap.is-sidebar .install-popover { top: auto; bottom: calc(100% + 8px); left: 0; right: 0; width: auto; padding: 14px; font-size: 13px; }
+.install-button-wrap.is-sidebar .install-steps { font-size: 13px; padding-left: 18px; }
+@media (max-width: 760px) { .install-button-wrap.is-site { display: none; } }

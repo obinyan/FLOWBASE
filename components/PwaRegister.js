@@ -12,7 +12,7 @@ export default function PwaRegister() {
       window.dispatchEvent(new Event("flowbase:install-available"));
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", () => { window.__flowbaseInstallPrompt = null; });
+    window.addEventListener("appinstalled", () => { window.__flowbaseInstallPrompt = null; window.__flowbaseInstalled = true; });
     if (process.env.NODE_ENV === "production" && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {});
     return () => window.removeEventListener("beforeinstallprompt", onPrompt);
   }, []);
