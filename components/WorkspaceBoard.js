@@ -77,6 +77,15 @@ export default function WorkspaceBoard() {
     };
     syncSectionFromUrl();
     refresh();
+    // /workspace?tab=clients&open=<id> (from search and notifications) opens that client or business.
+    const openFromUrl = () => {
+      const openId = new URLSearchParams(window.location.search).get("open");
+      if (!openId) return false;
+      const record = readLeads().find((item) => String(item.id) === String(openId));
+      if (record) setSelectedClient(record);
+      return Boolean(record);
+    };
+    if (!openFromUrl()) window.addEventListener("flowbase:records-ready", openFromUrl, { once: true });
     window.addEventListener("popstate", syncSectionFromUrl);
     window.addEventListener("flowbase:workspace-section-changed", onWorkspaceSectionChange);
     window.addEventListener(LEADS_EVENT, refresh);

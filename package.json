@@ -16,6 +16,7 @@
     "next": "^15.0.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
+    "read-excel-file": "9.3.34",
     "web-push": "^4.0.0"
   }
 }

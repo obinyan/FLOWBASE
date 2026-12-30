@@ -105,7 +105,7 @@ begin
            case when c.follow_ups > 0 then c.follow_ups || ' follow-up' || case when c.follow_ups = 1 then '' else 's' end || ' due' end,
            case when c.due_today > 0 then c.due_today || ' task' || case when c.due_today = 1 then '' else 's' end || ' due today' end,
            case when c.overdue > 0 then c.overdue || ' overdue' end),
-         '/dashboard',
+         '/dashboard#today',
          jsonb_build_object('kind', 'summary', 'reminder_key', 'summary:' || c.workspace_id || ':' || c.today)
   from counts c
   where c.follow_ups + c.due_today + c.overdue > 0

@@ -40,7 +40,11 @@ export default function GlobalSearchResults({ query, onSelect }) {
       {results.length ? <ul>
         {results.map((result, index) => (
           <li key={`${result.section}-${result.title}-${index}`}>
-            <Link href={result.href} onClick={() => onSelect?.(result.href)}>
+            <Link href={result.href} onClick={(event) => {
+              onSelect?.(result.href);
+              // Same page, different record: reload so the page opens the record it was sent to.
+              if (result.href.includes("open=") && window.location.pathname === result.href.split("?")[0]) { event.preventDefault(); window.location.href = result.href; }
+            }}>
               <span className="global-search-icon"><Icon name={resultIcon(result)} size={16} /></span>
               <span className="global-search-copy"><b>{result.title}</b><small>{[result.section, result.detail].filter(Boolean).join(" · ")}</small></span>
               <Icon name="arrow" size={14} />

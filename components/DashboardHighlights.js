@@ -3,8 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Icon from "@/components/Icons";
-import { localDateKey, readTasks, TASKS_EVENT } from "@/lib/tasks";
-import { LEADS_EVENT, readLeads, isLeadRecord } from "@/lib/leads";
+import { localDateKey, readTasks, syncTaskCalendar, TASKS_EVENT, writeTasks } from "@/lib/tasks";
+import { LEADS_EVENT, readLeads, isLeadRecord, writeLeads } from "@/lib/leads";
+import { telLink, whatsappLink } from "@/lib/phone";
+import { askForEditAccess, useAccess } from "@/components/EditAccess";
 import { formatCurrency, useWorkspaceCurrency } from "@/lib/currency";
 
 const CALENDAR_KEY = "flowbase:calendar:v2";
@@ -17,19 +19,35 @@ function timeLabel(time) {
   return `${hour % 12 || 12}:${pad(minute)} ${hour >= 12 ? "PM" : "AM"}`;
 }
 
-// Today's calendar events plus open tasks due today — the same items the Calendar page shows for today.
-function readTodayAgenda() {
+const mine = (owner) => !owner || owner === "You";
+const shortDay = (key) => new Date(`${key}T12:00:00`).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const addDays = (key, days) => { const date = new Date(`${key}T12:00:00`); date.setDate(date.getDate() + days); return localDateKey(date); };
+
+// Everything that needs you today: overdue work, follow-ups due, and today's schedule.
+function readToday() {
   const today = localDateKey();
   let events = [];
   try {
     const saved = JSON.parse(window.localStorage.getItem(CALENDAR_KEY) || "[]");
     if (Array.isArray(saved)) events = saved.filter((item) => item && !item.taskId && !String(item.id).startsWith("task-") && item.date === today);
   } catch {}
-  const tasks = readTasks()
-    .filter((task) => task && !task.completed && task.due === today)
-    .map((task) => ({ id: `task-${task.id}`, time: task.time || "09:00", title: task.title, lead: task.lead, description: task.detail, kind: "Task" }));
-  return [...events, ...tasks].sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  const tasks = readTasks().filter((task) => task && !task.completed && task.due && task.due <= today && mine(task.owner));
+  const followUps = readLeads().filter((lead) => isLeadRecord(lead) && !lead.archived && lead.followUpDate && lead.followUpDate <= today && mine(lead.owner));
+
+  const overdue = [
+    ...tasks.filter((task) => task.due < today).map((task) => ({ type: "task", id: `t-${task.id}`, task, sortKey: task.due })),
+    ...followUps.filter((lead) => lead.followUpDate < today).map((lead) => ({ type: "followup", id: `f-${lead.id}`, lead, sortKey: lead.followUpDate })),
+  ].sort((a, b) => a.sortKey.localeCompare(b.sortKey));
+  const dueFollowUps = followUps.filter((lead) => lead.followUpDate === today).map((lead) => ({ type: "followup", id: `f-${lead.id}`, lead }));
+  const schedule = [
+    ...events.map((event) => ({ type: "event", id: `e-${event.id}`, event, time: event.time || "09:00" })),
+    ...tasks.filter((task) => task.due === today).map((task) => ({ type: "task", id: `t-${task.id}`, task, time: task.time || "09:00" })),
+  ].sort((a, b) => String(a.time).localeCompare(String(b.time)));
+  return { today, overdue, dueFollowUps, schedule, counts: { followUps: followUps.length, tasks: tasks.length, events: events.length } };
 }
+
+const EMPTY_TODAY = { today: "", overdue: [], dueFollowUps: [], schedule: [], counts: { followUps: 0, tasks: 0, events: 0 } };
+const plural = (count, word) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 function readPriorityLeads() {
   return readLeads()
@@ -50,26 +68,90 @@ function useStoredList(read, events) {
 }
 
 export function TodayAgenda() {
-  const items = useStoredList(readTodayAgenda, [TASKS_EVENT, "flowbase:calendar-updated", "flowbase:records-ready", "storage"]);
+  const [data, setData] = useState(EMPTY_TODAY);
+  const [showAll, setShowAll] = useState(false);
+  const [notice, setNotice] = useState("");
   const [dateLabel, setDateLabel] = useState("");
-  useEffect(() => { setDateLabel(new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })); }, []);
+  const { canEdit } = useAccess();
+
+  useEffect(() => {
+    const refresh = () => setData(readToday());
+    refresh();
+    setDateLabel(new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" }));
+    const events = [TASKS_EVENT, LEADS_EVENT, "flowbase:calendar-updated", "flowbase:records-ready", "storage"];
+    events.forEach((name) => window.addEventListener(name, refresh));
+    const timer = window.setInterval(refresh, 60000);
+    return () => { events.forEach((name) => window.removeEventListener(name, refresh)); window.clearInterval(timer); };
+  }, []);
+
+  const completeTask = (task) => {
+    const updated = readTasks().map((item) => item.id === task.id ? { ...item, completed: true } : item);
+    writeTasks(updated);
+    syncTaskCalendar(updated);
+    setNotice(`Done: ${task.title}`);
+  };
+  const moveFollowUp = async (lead, nextDate) => {
+    if (!canEdit) { setNotice(await askForEditAccess("this lead")); return; }
+    const updated = readLeads().map((item) => item.id === lead.id ? { ...item, followUpDate: nextDate, followUp: nextDate ? shortDay(nextDate) : "Not scheduled" } : item);
+    writeLeads(updated);
+    setNotice(nextDate ? `${lead.name} moved to ${shortDay(nextDate)}` : `Follow-up with ${lead.name} done`);
+  };
+
+  const rows = [
+    ...data.overdue.map((item) => ({ ...item, group: "Overdue" })),
+    ...data.dueFollowUps.map((item) => ({ ...item, group: "Follow-ups" })),
+    ...data.schedule.map((item) => ({ ...item, group: "Schedule" })),
+  ];
+  const visible = showAll ? rows : rows.slice(0, 7);
+  const { followUps, tasks, events } = data.counts;
+  const summary = rows.length ? [followUps && plural(followUps, "follow-up"), tasks && plural(tasks, "task"), events && plural(events, "event")].filter(Boolean).join(" · ") : "";
+
+  const renderRow = (item) => {
+    if (item.type === "task") {
+      const { task } = item;
+      return <li key={item.id} className="today-row">
+        <label className="task-check today-check"><input type="checkbox" onChange={() => completeTask(task)} aria-label={`Complete ${task.title}`} /><span /></label>
+        <Link href="/tasks" className="today-main"><b>{task.title}</b><small>{[task.due < data.today ? `Was due ${shortDay(task.due)}` : timeLabel(task.time), task.lead].filter(Boolean).join(" · ")}</small></Link>
+        <span className="tag">Task</span>
+      </li>;
+    }
+    if (item.type === "event") {
+      const { event } = item;
+      return <li key={item.id} className="today-row">
+        <span className="today-time">{timeLabel(event.time)}</span>
+        <Link href="/calendar" className="today-main"><b>{event.title}</b>{(event.lead || event.description) && <small>{[event.lead, event.description].filter(Boolean).join(" · ")}</small>}</Link>
+        <span className="tag" style={{ color: COLORS[event.kind] || undefined }}>{event.kind || "Event"}</span>
+      </li>;
+    }
+    const { lead } = item;
+    const call = telLink(lead.phone);
+    const chat = whatsappLink(lead.phone);
+    return <li key={item.id} className="today-row is-followup">
+      <span className="lead-avatar today-avatar">{lead.initials}</span>
+      <Link href={`/leads?open=${encodeURIComponent(lead.id)}`} className="today-main"><b>{lead.name}</b><small>{[lead.followUpDate < data.today ? `Follow-up was due ${shortDay(lead.followUpDate)}` : "Follow up today", lead.contactName || (lead.contact !== "New contact" ? lead.contact : ""), lead.stage].filter(Boolean).join(" · ")}</small></Link>
+      <span className="today-actions">
+        {call && <a href={call} aria-label={`Call ${lead.name}`} title="Call">Call</a>}
+        {chat && <a href={chat} target="_blank" rel="noreferrer" aria-label={`WhatsApp ${lead.name}`} title="WhatsApp">WhatsApp</a>}
+        <button type="button" onClick={() => moveFollowUp(lead, addDays(data.today, 1))} title="Move to tomorrow">Tomorrow</button>
+        <button type="button" className="is-done" onClick={() => moveFollowUp(lead, "")} title="Mark this follow-up done">Done</button>
+      </span>
+    </li>;
+  };
+
+  let lastGroup = "";
   return (
-    <section className="panel agenda">
-      <div className="card-head"><div><h2>Today’s agenda</h2><small>{dateLabel}</small></div><Link href="/calendar" className="head-link">View calendar</Link></div>
-      <ol className={`timeline${items.length ? " dash-agenda" : " is-empty"}`}>
-        {items.slice(0, 5).map((item) => (
-          <li key={item.id}>
-            <time>{timeLabel(item.time)}</time>
-            <span className="node" style={{ background: COLORS[item.kind] || COLORS.Task, color: COLORS[item.kind] || COLORS.Task }} />
-            <Link href="/calendar" className="agenda-row">
-              <div><b>{item.title}</b>{(item.lead || item.description) && <small>{[item.lead, item.description].filter(Boolean).join(" · ")}</small>}</div>
-              <span className="tag">{item.kind}</span>
-            </Link>
-          </li>
-        ))}
-        {items.length > 5 && <li className="dash-agenda-more"><Link href="/calendar" className="head-link">+{items.length - 5} more today</Link></li>}
-        {items.length === 0 && <li className="dashboard-empty"><span className="act-icon indigo"><Icon name="calendar" size={15} /></span><div><b>Nothing scheduled today</b><small>Events and tasks due today will appear here.</small></div></li>}
-      </ol>
+    <section className="panel agenda today-panel" id="today">
+      <div className="card-head"><div><h2>Today</h2><small>{dateLabel}{summary ? ` · ${summary}` : ""}</small></div><Link href="/calendar" className="head-link">View calendar</Link></div>
+      {notice && <p className="today-notice" role="status">{notice}</p>}
+      <ul className="today-list">
+        {visible.map((item) => {
+          const heading = item.group !== lastGroup ? item.group : "";
+          lastGroup = item.group;
+          return [heading && <li key={`h-${heading}`} className={`today-group${heading === "Overdue" ? " is-overdue" : ""}`}>{heading}</li>, renderRow(item)];
+        })}
+        {rows.length === 0 && <li className="dashboard-empty"><span className="act-icon indigo"><Icon name="checkCircle" size={15} /></span><div><b>You’re all clear today</b><small>Follow-ups, tasks and events due today will appear here.</small></div></li>}
+      </ul>
+      {rows.length > 7 && <button type="button" className="head-link today-more" onClick={() => setShowAll((value) => !value)}>{showAll ? "Show less" : `Show all ${rows.length}`}</button>}
     </section>
   );
 }
