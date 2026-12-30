@@ -11,6 +11,7 @@ import { confirmAction } from "@/components/ConfirmDialog";
 import Icon from "@/components/Icons";
 import BillingSection from "@/components/BillingSection";
 import { InstallAppSettings } from "@/components/InstallApp";
+import DeviceNotifications from "@/components/DeviceNotifications";
 
 const SECTIONS = [
   { id: "profile", title: "Profile", description: "Personal details and photo", icon: "user" },
@@ -26,7 +27,7 @@ const SECTIONS = [
 const INITIAL = {
   firstName: "John", lastName: "Okafor", email: "john@flowbase.io", title: "Sales manager",
   phone: "+234 801 234 5678", timezone: "Africa/Lagos", workspace: "Flowbase", currency: "USD", language: "English",
-  twoFactor: true, emailUpdates: true, weeklyDigest: false, productTips: true, theme: "Dark",
+  twoFactor: true, emailUpdates: true, weeklyDigest: false, productTips: true, remindersEnabled: true, reminderHour: 8, theme: "Dark",
 };
 
 function Field({ label, children }) {
@@ -246,6 +247,8 @@ export default function SettingsPage() {
 
           <section className="settings-section" id="notifications">
             <SectionTitle title="Notifications" description="Choose which updates you receive." icon="bellOn" />
+            <DeviceNotifications />
+            <div className="settings-row"><span className="settings-row-icon"><Icon name="clock" size={17} /></span><span className="settings-row-copy"><strong>Reminders</strong><small>A morning summary of follow-ups and tasks due, a nudge when a task's time comes, and a heads-up before calendar events.</small>{form.remindersEnabled !== false && <label className="settings-inline-select">Morning summary at <select value={form.reminderHour ?? 8} onChange={(e) => update("reminderHour", Number(e.target.value))}>{[5, 6, 7, 8, 9, 10, 11, 12].map((h) => <option key={h} value={h}>{h === 12 ? "12:00 noon" : `${h}:00 am`}</option>)}</select></label>}</span><Toggle checked={form.remindersEnabled !== false} onChange={(v) => update("remindersEnabled", v)} label="Reminders" /></div>
             <div className="settings-row"><span className="settings-row-icon"><Icon name="mail" size={17} /></span><span className="settings-row-copy"><strong>Email updates</strong><small>Important updates about leads and your workspace.</small></span><Toggle checked={form.emailUpdates} onChange={(v) => update("emailUpdates", v)} label="Email updates" /></div>
             <div className="settings-row"><span className="settings-row-icon"><Icon name="calendar" size={17} /></span><span className="settings-row-copy"><strong>Scheduled reports</strong><small>Get the report emails your workspace admins schedule (Reports → Email schedule).</small></span><Toggle checked={form.weeklyDigest} onChange={(v) => update("weeklyDigest", v)} label="Scheduled reports" /></div>
             <div className="settings-row"><span className="settings-row-icon"><Icon name="bell" size={17} /></span><span className="settings-row-copy"><strong>Product tips</strong><small>Helpful ideas to get more from Flowbase.</small></span><Toggle checked={form.productTips} onChange={(v) => update("productTips", v)} label="Product tips" /></div>

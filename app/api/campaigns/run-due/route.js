@@ -3,12 +3,13 @@ import { timingSafeEqual } from "node:crypto";
 import { serviceClient } from "@/lib/providerOAuth";
 import { sendNextBatch, startCampaign } from "@/lib/campaignSender";
 import { runDueReports } from "@/lib/reportSender";
+import { runReminders } from "@/lib/pushSender";
 
 export const maxDuration = 60;
 export const dynamic = "force-dynamic";
 
 // Sends scheduled campaigns that are due, finishes any left half-sent, sends scheduled report emails,
-// and runs time-based automations.
+// runs time-based automations, creates reminders, and pushes new notifications to people's phones and computers.
 // Called every 30 minutes by the GitHub workflow "campaigns.yml", with the CRON_SECRET.
 function authorised(request) {
   const secret = (process.env.CRON_SECRET || "").trim();
@@ -54,6 +55,13 @@ async function run(request) {
     else report.automations = data || 0;
   } catch (error) {
     report.errors.push({ automations: true, error: error.message });
+  }
+  // Reminders (morning summary, task due now, event starting soon) and push to devices (202612300001_push_reminders.sql).
+  try {
+    report.reminders = await runReminders(db, { timeLeft });
+    if (report.reminders.error && /run_due_reminders|does not exist|schema cache/i.test(report.reminders.error)) delete report.reminders.error;
+  } catch (error) {
+    report.errors.push({ reminders: true, error: error.message });
   }
   return NextResponse.json(report);
 }

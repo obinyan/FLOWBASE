@@ -303,3 +303,9 @@ html[data-theme="light"] .billing-table td svg,html[data-theme="light"] .billing
 @media (max-width: 700px) { .billing-usage { grid-template-columns:1fr; } .billing-request { flex-wrap:wrap; } }
 html[data-theme="light"] .billing :is(strong,th,.billing-pill,.billing-meter-top span,.billing-banner span,.billing-request span,.billing-pay span) { color:#14214e !important; }
 .billing-table .settings-button { white-space:nowrap; }
+/* Notifications on this device + reminder time */
+.device-notify .device-notify-note { color: #f3c969; }
+.device-notify .device-notify-msg { color: #c9bfff; }
+.device-notify-actions { display: flex; gap: 10px; margin-top: 4px; }
+.settings-inline-select { display: inline-flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 13px; opacity: .9; }
+.settings-inline-select select { padding: 6px 10px; border-radius: 10px; border: 1px solid rgba(190,179,255,.25); background: rgba(255,255,255,.06); color: inherit; font: inherit; }
