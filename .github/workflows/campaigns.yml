@@ -21,7 +21,7 @@ on:
 jobs:
   send:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 5
     steps:
       - name: Send scheduled campaigns
         env:
@@ -33,11 +33,16 @@ jobs:
             echo "::error::Add the FLOWBASE_URL and CRON_SECRET repository secrets."
             exit 1
           fi
-          status=$(curl -sS -o response.txt -w '%{http_code}' --max-time 90 \
-            -X POST "${FLOWBASE_URL%/}/api/campaigns/run-due" \
-            -H "Authorization: Bearer $CRON_SECRET") || status=000
-          echo "HTTP $status"; cat response.txt 2>/dev/null; echo
-          if [ "$status" != "200" ]; then
-            echo "::error::Flowbase did not answer with 200. Check that CRON_SECRET matches in GitHub and Vercel, and that the site is up."
-            exit 1
-          fi
+          # A failed lookup or a brief outage gets two more tries, 20 seconds apart,
+          # so one network blip doesn't fail the run (and send an error email).
+          for attempt in 1 2 3; do
+            status=$(curl -sS -o response.txt -w '%{http_code}' --max-time 60 \
+              -X POST "${FLOWBASE_URL%/}/api/campaigns/run-due" \
+              -H "Authorization: Bearer $CRON_SECRET") || status=000
+            echo "Attempt $attempt: HTTP $status"; cat response.txt 2>/dev/null; echo
+            if [ "$status" = "200" ]; then exit 0; fi
+            if [ "$status" = "401" ] || [ "$status" = "403" ]; then break; fi
+            sleep 20
+          done
+          echo "::error::Flowbase did not answer with 200. Check that CRON_SECRET matches in GitHub and Vercel, and that the site is up."
+          exit 1
